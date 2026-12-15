@@ -1,0 +1,112 @@
+# =============================================================
+# prefect.yaml — Deployment definitions
+# =============================================================
+# Apply with:  prefect deploy --all
+# Or:          docker compose run --rm deploy
+# =============================================================
+
+name: ensemble-disease
+prefect-version: "3.0.0"
+
+# ── Build & Push configuration (Docker) ──────────────────────
+build:
+  - prefect_docker.deployments.steps.build_docker_image:
+      id: build_image
+      requires: prefect-docker>=0.5.0
+      image_name: ensemble-disease-pipeline
+      tag: latest
+      dockerfile: Dockerfile
+      platform: linux/amd64
+
+push:
+  - prefect_docker.deployments.steps.push_docker_image:
+      requires: prefect-docker>=0.5.0
+      image_name: "{{ build_image.image_name }}"
+      tag: "{{ build_image.tag }}"
+
+# ── Pull step (what the worker runs) ─────────────────────────
+pull:
+  - prefect.deployments.steps.set_working_directory:
+      directory: /app
+
+# ── Deployments ──────────────────────────────────────────────
+deployments:
+
+  # 1. Single dataset — run on demand from UI or CLI
+  - name: single-dataset
+    version: "1.0"
+    tags:
+      - ensemble
+      - disease-prediction
+      - on-demand
+    description: >
+      Run the full pipeline (EnsembleImputer → CV → MLflow) on one dataset.
+      Trigger from Prefect UI with any dataset_name parameter.
+    entrypoint: pipeline_flow.py:disease_pipeline
+    parameters:
+      dataset_name: "D9_diabetes_pima"
+      model_filter: "all"
+      n_folds: 5
+      n_repeats: 3
+      seed: 42
+      experiment: "ensemble_disease"
+    work_pool:
+      name: docker-pool
+      work_queue_name: default
+      job_variables:
+        image: ensemble-disease-pipeline:latest
+        env:
+          MLFLOW_TRACKING_URI: "http://mlflow-server:5000"
+    schedules: []   # triggered manually
+
+  # 2. All datasets — scheduled every Monday at 02:00 (Tunis time)
+  - name: all-datasets-weekly
+    version: "1.0"
+    tags:
+      - ensemble
+      - scheduled
+      - all-datasets
+    description: >
+      Weekly full run across all 16 datasets.
+      Scheduled every Monday 02:00 Africa/Tunis.
+    entrypoint: pipeline_flow.py:disease_pipeline_all
+    parameters:
+      model_filter: "all"
+      n_folds: 5
+      n_repeats: 3
+      seed: 42
+      experiment: "ensemble_disease_weekly"
+      skip_missing: true
+    work_pool:
+      name: docker-pool
+      work_queue_name: default
+      job_variables:
+        image: ensemble-disease-pipeline:latest
+        env:
+          MLFLOW_TRACKING_URI: "http://mlflow-server:5000"
+    schedules:
+      - cron: "0 2 * * 1"
+        timezone: "Africa/Tunis"
+        active: true
+
+  # 3. Quick test — single dataset, 3 folds (for CI/validation)
+  - name: quick-test
+    version: "1.0"
+    tags:
+      - ensemble
+      - test
+      - ci
+    description: >
+      Fast validation run: D9 × RandomForest × 3 folds.
+      Use to verify the pipeline works after code changes.
+    entrypoint: pipeline_flow.py:disease_pipeline
+    parameters:
+      dataset_name: "D9_diabetes_pima"
+      model_filter: "RandomForest"
+      n_folds: 3
+      n_repeats: 1
+      seed: 42
+      experiment: "ensemble_disease_test"
+    work_pool:
+      name: docker-pool
+    schedules: []

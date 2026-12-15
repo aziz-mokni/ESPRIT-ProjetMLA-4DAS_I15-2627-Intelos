@@ -1,0 +1,41 @@
+# ── Python ───────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+*.egg
+
+# ── Virtual environments ──────────────────────────────────────
+.venv/
+venv/
+env/
+.env
+
+# ── Jupyter ───────────────────────────────────────────────────
+.ipynb_checkpoints/
+results/executed_notebooks/
+
+# ── Git ───────────────────────────────────────────────────────
+.git/
+.gitignore
+
+# ── IDE ───────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+
+# ── MLflow (large DB, mounted as volume) ─────────────────────
+mlflow.db
+mlruns/
+catboost_info/
+
+# ── Tests ────────────────────────────────────────────────────
+.pytest_cache/
+tests/
+
+# ── Data (mounted as volume at runtime) ──────────────────────
+data/raw/*.csv

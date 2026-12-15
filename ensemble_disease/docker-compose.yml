@@ -1,0 +1,136 @@
+# =============================================================
+# docker-compose.yml — Ensemble Disease Prediction Stack
+# =============================================================
+#
+# Services
+# ────────
+#  prefect-server   → Prefect UI + API         http://localhost:4200
+#  mlflow-server    → MLflow tracking UI       http://localhost:5000
+#  pipeline-worker  → Prefect worker that
+#                     executes pipeline_flow.py
+#
+# Quick start
+# ───────────
+#  docker compose up --build              # build + start all
+#  docker compose up --build -d           # in background
+#  docker compose logs -f pipeline-worker # watch worker logs
+#
+# Run a flow manually (while stack is running)
+# ────────────────────────────────────────────
+#  docker compose exec pipeline-worker \
+#      python pipeline_flow.py --dataset D9_diabetes_pima --model RandomForest
+#
+#  docker compose exec pipeline-worker \
+#      python pipeline_flow.py --all
+# =============================================================
+
+services:
+
+  # ── Prefect Server (UI + REST API) ───────────────────────────────────────
+  prefect-server:
+    image: prefecthq/prefect:3-latest
+    command: prefect server start --host 0.0.0.0 --port 4200
+    ports:
+      - "4200:4200"
+    environment:
+      - PREFECT_SERVER_API_HOST=0.0.0.0
+      - PREFECT_API_DATABASE_CONNECTION_URL=sqlite+aiosqlite:////prefect/prefect.db
+      # Tell the browser-side UI which URL to use to reach the API
+      - PREFECT_UI_API_URL=http://localhost:4200/api
+    volumes:
+      - prefect-data:/prefect
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request; urllib.request.urlopen('http://localhost:4200/api/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # ── MLflow Tracking Server ────────────────────────────────────────────────
+  # Note: uses a Docker volume for the DB (not the local mlflow.db) to avoid
+  # schema version conflicts between the host MLflow and the container version.
+  mlflow-server:
+    image: ghcr.io/mlflow/mlflow:latest
+    command: >
+      mlflow server
+        --host 0.0.0.0
+        --port 5000
+        --backend-store-uri sqlite:////mlflow/mlflow.db
+        --default-artifact-root /mlflow/artifacts
+    ports:
+      - "5000:5000"
+    volumes:
+      - mlflow-db:/mlflow
+      - mlflow-artifacts:/mlflow/artifacts
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # ── Pipeline Worker ───────────────────────────────────────────────────────
+  pipeline-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      prefect-server:
+        condition: service_healthy
+      mlflow-server:
+        condition: service_healthy
+    environment:
+      # Point to containerised services
+      - PREFECT_API_URL=http://prefect-server:4200/api
+      # Write directly to the shared SQLite file (bypasses HTTP + DNS-rebinding check)
+      - MLFLOW_TRACKING_URI=sqlite:////mlflow/mlflow.db
+      - PYTHONPATH=/app/src
+      - PYTHONUNBUFFERED=1
+    volumes:
+      # Mount local data so the worker can read CSVs
+      - ./data:/app/data:ro
+      # Mount results so executed notebooks are saved locally
+      - ./results:/app/results
+      # Mount source code for live reload during development
+      - ./src:/app/src:ro
+      - ./pipeline_flow.py:/app/pipeline_flow.py:ro
+      # Share the MLflow DB + artifacts volumes so the worker writes directly
+      - mlflow-db:/mlflow
+      - mlflow-artifacts:/mlflow/artifacts
+    command: >
+      sh -c "
+        echo 'Waiting for Prefect server...' &&
+        sleep 5 &&
+        prefect work-pool create docker-pool --type process 2>/dev/null || true &&
+        echo 'Starting Prefect worker...' &&
+        prefect worker start --pool docker-pool
+      "
+    restart: unless-stopped
+
+  # ── One-shot: register deployments ───────────────────────────────────────
+  # Run with: docker compose run --rm deploy
+  deploy:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      prefect-server:
+        condition: service_healthy
+    environment:
+      - PREFECT_API_URL=http://prefect-server:4200/api
+      - MLFLOW_TRACKING_URI=http://mlflow-server:5000
+      - PYTHONPATH=/app/src
+    volumes:
+      - ./data:/app/data:ro
+      - ./src:/app/src:ro
+      - ./pipeline_flow.py:/app/pipeline_flow.py:ro
+    command: prefect deploy --all
+    profiles:
+      - deploy   # only runs when explicitly called
+
+volumes:
+  prefect-data:
+  mlflow-db:
+  mlflow-artifacts:
