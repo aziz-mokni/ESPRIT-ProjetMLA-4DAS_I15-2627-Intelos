@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#a5c422">
+  <meta name="author" content="Ensemble Disease — Tooplate Health Template 2098 base">
+  <title>Health Center — aide à la décision</title>
+  <link rel="stylesheet" href="/static/health_center/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/static/health_center/css/font-awesome.min.css">
+  <link rel="stylesheet" href="/static/health_center/css/tooplate-style.css">
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body id="top">
+  <a class="hc-skip-link" href="#main-content">Aller au contenu principal</a>
+  <div id="sr-status" class="hc-sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+
+  <header class="top-strip">
+    <div class="container top-strip-content">
+      <p><i class="fa fa-heartbeat" aria-hidden="true"></i> Outil d'aide à la décision — démonstration expérimentale</p>
+      <span><i class="fa fa-lock" aria-hidden="true"></i> Accès réservé aux professionnels</span>
+    </div>
+  </header>
+
+  <nav class="navbar navbar-default navbar-static-top" aria-label="Navigation principale">
+    <div class="container navigation-content">
+      <a class="navbar-brand" href="#top">
+        <i class="fa fa-plus-square" aria-hidden="true"></i>
+        <span>Health Center</span>
+      </a>
+      <div id="session-nav" class="session-nav" hidden>
+        <span id="nav-role" class="role-badge"></span>
+        <button id="logout-button" class="quiet-button" type="button">
+          <i class="fa fa-sign-out" aria-hidden="true"></i> Déconnexion
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <main id="main-content" tabindex="-1">
+    <section id="home" class="slider hero-banner" aria-label="Présentation">
+      <div class="item item-first">
+        <div class="caption">
+          <div class="container hero-copy">
+            <p class="hero-kicker">ENSEMBLE DISEASE · AIDE À LA DÉCISION</p>
+            <h1>Une analyse claire,<br>adaptée à votre rôle.</h1>
+            <p>Renseignez les données du jeu clinique sélectionné et consultez une estimation expérimentale, expliquée simplement.</p>
+            <a id="hero-cta" class="section-btn btn btn-default smoothScroll hc-hero-cta" href="#login-view">
+              Accéder à l'espace professionnel <i class="fa fa-arrow-down" aria-hidden="true"></i>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== CONNEXION ===================== -->
+    <section id="login-view" class="application-section" aria-labelledby="login-title">
+      <div class="container login-layout">
+        <div class="login-panel hc-reveal">
+          <div class="section-title">
+            <p class="eyebrow">ESPACE PROFESSIONNEL</p>
+            <h2 id="login-title">Connexion sécurisée</h2>
+            <p>Utilisez les identifiants fournis par votre administrateur pour ouvrir votre interface.</p>
+          </div>
+          <form id="login-form" novalidate>
+            <div class="field">
+              <label for="username">Identifiant professionnel <span class="hc-required" aria-hidden="true">*</span></label>
+              <input class="form-control" id="username" name="username" autocomplete="username"
+                     autocapitalize="none" spellcheck="false" required aria-required="true">
+            </div>
+            <div class="field">
+              <label for="password">Mot de passe <span class="hc-required" aria-hidden="true">*</span></label>
+              <div class="hc-password-wrap">
+                <input class="form-control" id="password" name="password" type="password"
+                       autocomplete="current-password" required aria-required="true">
+                <button id="toggle-password" class="hc-icon-button" type="button"
+                        aria-label="Afficher le mot de passe" aria-pressed="false">
+                  <i class="fa fa-eye" aria-hidden="true"></i>
+                </button>
+              </div>
+            </div>
+            <button id="login-submit" class="section-btn btn btn-default primary-button" type="submit">
+              <span class="hc-spinner" aria-hidden="true"></span>
+              <span id="login-submit-label">Se connecter</span>
+              <i class="fa fa-arrow-right hc-arrow" aria-hidden="true"></i>
+            </button>
+            <p id="login-error" class="error-message" role="alert"></p>
+          </form>
+        </div>
+        <figure class="login-visual hc-reveal">
+          <img src="/static/health_center/images/appointment-image.jpg" alt="Professionnel de santé lors d'une consultation">
+          <figcaption>Une aide expérimentale — jamais un diagnostic autonome.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- ===================== APPLICATION ===================== -->
+    <section id="app-view" class="application-section" hidden aria-labelledby="page-title">
+      <div class="container">
+        <div class="welcome-row hc-reveal">
+          <div>
+            <p class="eyebrow">ESPACE <span id="role-label"></span></p>
+            <h2 id="page-title" tabindex="-1"></h2>
+            <p id="page-description"></p>
+          </div>
+        </div>
+
+        <div class="notice hc-reveal" role="note">
+          <i class="fa fa-exclamation-triangle hc-notice-icon" aria-hidden="true"></i>
+          <div>
+            <strong>Outil expérimental — pas un diagnostic</strong>
+            <span>Le résultat ne constitue pas un diagnostic et ne remplace pas l'avis d'un professionnel de santé. Utilisez des données de test, n'entrez aucun nom ni identifiant patient : les informations saisies ne sont pas enregistrées.</span>
+          </div>
+        </div>
+
+        <!-- Erreur de chargement avec nouvelle tentative -->
+        <div id="load-error" class="hc-load-error" role="alert" hidden>
+          <i class="fa fa-times-circle" aria-hidden="true"></i>
+          <div>
+            <strong>Préparation impossible</strong>
+            <p id="load-error-text"></p>
+          </div>
+          <button id="retry-button" class="quiet-button" type="button"><i class="fa fa-refresh" aria-hidden="true"></i> Réessayer</button>
+        </div>
+
+        <!-- Docteur : recommandation fixe -->
+        <section id="doctor-recommendation" class="recommendation-card hc-reveal" hidden aria-labelledby="recommendation-title">
+          <div class="hc-reco-head">
+            <i class="fa fa-line-chart" aria-hidden="true"></i>
+            <div>
+              <p class="eyebrow">RECOMMANDATION FIXE DU MODÈLE</p>
+              <h3 id="recommendation-title">Modèle recommandé pour cette catégorie</h3>
+            </div>
+          </div>
+          <div id="recommendation-body" aria-live="polite">
+            <p id="recommendation-text"></p>
+            <div id="recommendation-metrics" class="hc-metrics"></div>
+          </div>
+        </section>
+
+        <!-- Expert ML : classement -->
+        <section id="benchmark-panel" class="benchmark-panel hc-reveal" hidden aria-labelledby="benchmark-title">
+          <div class="section-title">
+            <p class="eyebrow">ESPACE EXPERT ML</p>
+            <h3 id="benchmark-title">Comparaison des 15 modèles</h3>
+            <p>Classement par F1 moyen sur validation croisée à 5 plis ; l'AUC-ROC départage les égalités. Sélectionnez une ligne pour tester ce modèle.</p>
+          </div>
+          <div id="benchmark-loading" class="hc-loading-box" hidden>
+            <div class="hc-loading-head">
+              <span class="hc-spinner hc-spinner-dark" aria-hidden="true"></span>
+              <strong>Évaluation des 15 modèles en cours…</strong>
+              <span id="benchmark-timer" class="hc-timer" aria-hidden="true">0 s</span>
+            </div>
+            <div class="hc-indeterminate" aria-hidden="true"><span></span></div>
+            <p>Le premier calcul d'une catégorie peut durer plusieurs minutes. Vous pouvez laisser cette page ouverte ; les calculs suivants sont plus rapides.</p>
+          </div>
+          <p id="benchmark-status" class="field-help" role="status"></p>
+          <div class="table-wrap" tabindex="0" role="region" aria-label="Tableau de classement des modèles (défilement horizontal possible)">
+            <table class="benchmark-table">
+              <caption class="hc-sr-only">Classement des 15 modèles selon le F1 moyen en validation croisée</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Rang</th>
+                  <th scope="col">Modèle</th>
+                  <th scope="col">F1 moyen</th>
+                  <th scope="col">AUC-ROC</th>
+                  <th scope="col"><span class="hc-sr-only">Sélection</span></th>
+                </tr>
+              </thead>
+              <tbody id="benchmark-rows"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Formulaire -->
+        <section id="assessment" class="form-panel hc-reveal" aria-labelledby="assessment-title">
+          <div class="form-heading">
+            <div class="section-title">
+              <p class="eyebrow">NOUVELLE ÉVALUATION</p>
+              <h3 id="assessment-title">Informations cliniques</h3>
+              <p id="assessment-subtitle">Les champs sont générés d'après les variables du jeu de données choisi. Les champs marqués <span class="hc-required" aria-hidden="true">*</span> sont obligatoires.</p>
+            </div>
+            <span id="step-badge" class="step-badge">ÉVALUATION</span>
+          </div>
+
+          <form id="prediction-form" novalidate aria-describedby="selection-status">
+            <fieldset id="category-group" class="hc-category-group">
+              <legend>1. Catégorie de patient</legend>
+              <div id="category-options" class="hc-category-options"></div>
+              <p id="category-description" class="field-help"></p>
+              <p id="selection-status" class="field-help" role="status"></p>
+            </fieldset>
+
+            <div id="expert-model-container" class="field hc-expert-model" hidden>
+              <label for="model">Modèle à tester</label>
+              <select class="form-control" id="model" name="model" aria-describedby="model-help"></select>
+              <p id="model-help" class="field-help">Choisissez un modèle après avoir consulté le classement, ou cliquez sur une ligne du tableau.</p>
+            </div>
+
+            <div id="form-stepper" class="hc-stepper-wrap" hidden role="group" aria-label="Progression du formulaire"></div>
+            <div id="form-progress" class="hc-form-progress" hidden>
+              <div class="hc-progress-track" aria-hidden="true"><span id="form-progress-bar"></span></div>
+              <p id="form-progress-text" class="field-help"></p>
+            </div>
+
+            <div id="fields-skeleton" class="hc-skeleton-grid" hidden aria-hidden="true">
+              <span></span><span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <div id="fields" class="fields-grid-wrap"></div>
+
+            <div id="error-summary" class="hc-error-summary" role="alert" tabindex="-1" hidden></div>
+            <p id="form-error" class="error-message" role="alert"></p>
+
+            <div class="hc-form-actions">
+              <button id="clear-button" class="quiet-button hc-clear" type="button">
+                <i class="fa fa-eraser" aria-hidden="true"></i> Vider les champs
+              </button>
+              <span class="hc-spacer"></span>
+              <button id="back-button" class="quiet-button" type="button" hidden>
+                <i class="fa fa-angle-left" aria-hidden="true"></i> Retour
+              </button>
+              <button id="next-button" class="section-btn btn btn-default primary-button" type="button" hidden>
+                Suivant <i class="fa fa-angle-right hc-arrow" aria-hidden="true"></i>
+              </button>
+              <button id="predict-button" class="section-btn btn btn-default primary-button" type="submit" disabled>
+                <span class="hc-spinner" aria-hidden="true"></span>
+                <span id="predict-button-label">Préparation des modèles…</span>
+                <i class="fa fa-angle-right hc-arrow" aria-hidden="true"></i>
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Calcul en cours -->
+        <section id="computing-panel" class="hc-computing" hidden aria-live="polite">
+          <span class="hc-spinner hc-spinner-dark hc-spinner-lg" aria-hidden="true"></span>
+          <div>
+            <strong>Calcul en cours…</strong>
+            <p id="computing-text">Vérification des données et exécution du modèle.</p>
+          </div>
+          <span id="computing-timer" class="hc-timer" aria-hidden="true">0 s</span>
+        </section>
+
+        <!-- Résultat -->
+        <section id="result-panel" class="result-panel" hidden aria-labelledby="result-title" aria-live="polite">
+          <div id="result-content"></div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <div class="container">
+      <p>Prototype non validé cliniquement. Ne remplace pas un diagnostic ni le jugement d'un professionnel de santé.</p>
+      <small>Base graphique : Tooplate Health Template 2098, fournie avec le projet.</small>
+    </div>
+  </footer>
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

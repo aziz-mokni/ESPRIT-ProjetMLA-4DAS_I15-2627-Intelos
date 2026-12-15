@@ -41,5 +41,13 @@ def test_naive_is_optimistic_on_duplicated_data():
 
 
 def test_models_have_predict_proba():
-    for name, m in get_models().items():
+    models = get_models()
+    assert len(models) == 15
+    assert set(models) == {
+        "Classical_Bagging", "Decision_Tree", "Random_Forest", "Extra_Trees",
+        "Dagging", "Random_Subspace", "Classical_Boosting", "AdaBoost", "CatBoost",
+        "XGBoost", "LightGBM", "LogitBoost", "Classical_Stacking", "Two_Level_Stacking",
+        "Multi_Level_Stacking",
+    }
+    for name, m in models.items():
         assert hasattr(m, "predict_proba"), name

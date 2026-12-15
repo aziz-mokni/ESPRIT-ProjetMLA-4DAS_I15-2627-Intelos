@@ -10,7 +10,7 @@ python -m venv .venv
 # Windows: .venv\Scripts\activate      macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
 pip install -e .
-pytest -q            # 16 tests must pass
+pytest -q
 jupyter notebook notebooks/
 ```
 
@@ -50,3 +50,45 @@ tests/                  unit tests (CART vs course annexes and scikit-learn)
 notebooks/              02_eda.ipynb, 03_models_protocol.ipynb ; annex/A1_cart_from_scratch.ipynb (theory annex)
 results/                outputs (figures, tables)
 ```
+
+## API and role-based web interface
+The API and French web interface are a local, experimental demonstration; their
+predictions are not diagnoses or calibrated medical probabilities. Patient data
+is submitted only for the current prediction and is not stored by this app.
+The interface intentionally does not request names, contact details, or other
+direct identifiers.
+
+Configure three distinct accounts before starting the server:
+
+```powershell
+$env:DOCTOR_USERNAME = "doctor"
+$env:DOCTOR_PASSWORD = "<secret>"
+$env:CLINICIAN_USERNAME = "clinician"
+$env:CLINICIAN_PASSWORD = "<secret>"
+$env:ML_EXPERT_USERNAME = "expert"
+$env:ML_EXPERT_PASSWORD = "<secret>"
+uvicorn ensemble_disease.api:app --host 127.0.0.1 --port 8000
+```
+
+Open `http://127.0.0.1:8000`. The clinician view provides a guided form; the doctor view shows the selected
+model and its cross-validation metrics. Doctor and clinician accounts use a
+fixed recommendation per category, recorded from the notebook's 5-fold
+evaluation of the exact datasets used by the app. They do not run a benchmark
+when opening a category. The ML-expert view compares all 15 notebook models and
+allows manual selection; its live benchmark may take several minutes and is
+cached for the server process.
+The JSON API uses bearer tokens returned by `POST /api/login` and offers
+`GET /api/categories`, `GET /api/categories/{category}/schema`, and
+`GET /api/categories/{category}/benchmark`, plus `POST /api/predict`. Tokens are held in server memory and expire after eight
+hours. Configure TLS, managed identity/SSO, secure secret storage, and a
+privacy/compliance review before any deployment beyond a trusted local demo.
+The selected model is trained on the configured local dataset and cached in
+process memory; the benchmark does not establish clinical validity.
+
+The web layout uses the user-provided Tooplate Health Template 2098 base. Its
+original template credit is retained in the interface.
+
+Currently available prediction categories are heart, liver, diabetes, and kidney
+disease. Cancer is intentionally not exposed: the local cancer dataset's target
+column does not match the registry and its candidate features include post-diagnosis
+information, so it is not suitable for this prediction workflow without review.

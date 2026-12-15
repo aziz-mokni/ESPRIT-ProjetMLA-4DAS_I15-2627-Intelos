@@ -7,3 +7,6 @@ requires = ["setuptools"]
 build-backend = "setuptools.build_meta"
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+ensemble_disease = ["static/*", "static/**/*"]
