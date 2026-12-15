@@ -15,6 +15,7 @@ from sklearn.tree import DecisionTreeClassifier
 
 from .config import ROOT
 from .data import REGISTRY, load_dataset
+from .imputer import EnsembleImputer
 
 RESULTS = ROOT / "results"
 
@@ -121,26 +122,55 @@ def single_feature_auc(X: pd.DataFrame, y: pd.Series) -> pd.DataFrame:
 
 
 # ----------------------------------------------------------------------------- baselines
-def make_preprocessor(X: pd.DataFrame) -> ColumnTransformer:
+def make_preprocessor(
+    X: pd.DataFrame,
+    ensemble: bool = True,
+    ensemble_kw: dict | None = None,
+) -> Pipeline | ColumnTransformer:
+    """Build the preprocessing pipeline for a dataset.
+
+    Parameters
+    ----------
+    X : pd.DataFrame
+        Feature matrix used to determine numeric vs categorical columns.
+    ensemble : bool
+        When True (default) prepend an :class:`EnsembleImputer` that handles
+        missing values and IQR outliers with KNN + ANN + RF + GB consensus.
+        A ``SimpleImputer`` is kept after it as a safety fallback for any
+        residual NaN (e.g. columns with too few clean rows).
+        Set to False for quick sanity checks where speed matters more.
+    ensemble_kw : dict | None
+        Extra keyword arguments forwarded to :class:`EnsembleImputer`
+        (e.g. ``treat_zero_as_missing``, ``cv_tol``, ``verbose``).
+    """
     num, cat = split_columns(X)
-    return ColumnTransformer([
+    col_transform = ColumnTransformer([
         ("num", SimpleImputer(strategy="median"), num),
-        ("cat", Pipeline([("imp", SimpleImputer(strategy="most_frequent")),
-                          ("oh", OneHotEncoder(handle_unknown="ignore", sparse_output=False))]), cat),
+        ("cat", Pipeline([
+            ("imp", SimpleImputer(strategy="most_frequent")),
+            ("oh", OneHotEncoder(handle_unknown="ignore", sparse_output=False)),
+        ]), cat),
+    ])
+    if not ensemble:
+        return col_transform
+    return Pipeline([
+        ("ensemble_imp", EnsembleImputer(**(ensemble_kw or {}))),
+        ("col_transform", col_transform),
     ])
 
 
 def quick_baselines(X, y, seed: int = 42, n_splits: int = 5) -> pd.Series:
     """Sanity check only (NOT the final protocol): accuracy / F1 of 3 default models.
-    Imputation + encoding are inside the pipeline, so they are fit on train folds only."""
+    Imputation + encoding are inside the pipeline, so they are fit on train folds only.
+    Uses ensemble=False for speed (EnsembleImputer is applied in the main protocol)."""
     cv = StratifiedKFold(n_splits=n_splits, shuffle=True, random_state=seed)
     models = {"majority": DummyClassifier(strategy="most_frequent"),
               "tree": DecisionTreeClassifier(random_state=seed),
               "forest": RandomForestClassifier(n_estimators=200, random_state=seed, n_jobs=-1)}
     res = {}
     for k, m in models.items():
-        r = cross_validate(Pipeline([("prep", make_preprocessor(X)), ("m", m)]), X, y, cv=cv,
-                           scoring=["accuracy", "f1"])
+        r = cross_validate(Pipeline([("prep", make_preprocessor(X, ensemble=False)), ("m", m)]),
+                           X, y, cv=cv, scoring=["accuracy", "f1"])
         res[f"{k}_acc"] = round(r["test_accuracy"].mean(), 3)
         res[f"{k}_f1"] = round(r["test_f1"].mean(), 3)
         res[f"{k}_acc_std"] = round(r["test_accuracy"].std(), 3)
