@@ -52,7 +52,7 @@ results/                outputs (figures, tables)
 ```
 
 ## API and role-based web interface
-The API and French web interface are a local, experimental demonstration; their
+The API and English web interface are a local, experimental demonstration; their
 predictions are not diagnoses or calibrated medical probabilities. Patient data
 is submitted only for the current prediction and is not stored by this app.
 The interface intentionally does not request names, contact details, or other
@@ -87,6 +87,12 @@ process memory; the benchmark does not establish clinical validity.
 
 The web layout uses the user-provided Tooplate Health Template 2098 base. Its
 original template credit is retained in the interface.
+An optional wide hero image can replace the built-in banner image at
+`src/ensemble_disease/static/images/medical/hero-healthcare.png` (recommended:
+landscape 16:9, with clear space on the left and no embedded text). If this
+file is absent, the interface falls back to the bundled Health Center image.
+Category and result icons use the existing Font Awesome assets; no additional
+medical illustrations are required.
 
 Currently available prediction categories are heart, liver, diabetes, and kidney
 disease. Cancer is intentionally not exposed: the local cancer dataset's target

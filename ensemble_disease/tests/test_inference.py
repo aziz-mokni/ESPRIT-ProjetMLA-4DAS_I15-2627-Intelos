@@ -29,7 +29,7 @@ def test_schema_and_prediction_use_dataset_features(sample_dataset):
     assert result["prediction"] in (0, 1)
     assert 0 <= result["positive_score"] <= 1
     assert result["technical"]["feature_count"] == 2
-    assert "non diagnostique" in result["disclaimer"]
+    assert "not a diagnosis" in result["disclaimer"]
 
 
 def test_each_category_has_a_supported_fixed_recommendation():

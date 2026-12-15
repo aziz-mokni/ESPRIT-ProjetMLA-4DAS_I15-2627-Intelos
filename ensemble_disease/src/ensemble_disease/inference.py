@@ -16,57 +16,57 @@ from .protocol import evaluate
 
 CATEGORIES = {
     "heart": {
-        "label": "Maladie cardiaque",
-        "description": "Données tabulaires du jeu Cleveland (D2).",
+        "label": "Heart disease",
+        "description": "Tabular data from the Cleveland dataset (D2).",
         "dataset": "D2_heart_cleveland",
-        "positive_label": "Classe associée à une maladie cardiaque dans le jeu Cleveland",
-        "negative_label": "Classe associée à l'absence de maladie cardiaque dans le jeu Cleveland",
+        "positive_label": "Class associated with heart disease in the Cleveland dataset",
+        "negative_label": "Class associated with no heart disease in the Cleveland dataset",
     },
     "liver": {
-        "label": "Maladie du foie",
-        "description": "Données ILPD (D6), selon les libellés de ce jeu.",
+        "label": "Liver disease",
+        "description": "ILPD dataset data (D6), using the dataset's labels.",
         "dataset": "D6_ilpd",
-        "positive_label": "Classe associée aux patients hépatiques dans le jeu ILPD",
-        "negative_label": "Classe associée aux non-patients hépatiques dans le jeu ILPD",
+        "positive_label": "Class associated with liver patients in the ILPD dataset",
+        "negative_label": "Class associated with non-liver patients in the ILPD dataset",
     },
     "diabetes": {
-        "label": "Diabète",
-        "description": "Données de dépistage précoce du diabète (D8).",
+        "label": "Diabetes",
+        "description": "Early-stage diabetes screening data (D8).",
         "dataset": "D8_early_diabetes",
-        "positive_label": "Classe positive de dépistage dans le jeu diabète",
-        "negative_label": "Classe négative de dépistage dans le jeu diabète",
+        "positive_label": "Positive screening class in the diabetes dataset",
+        "negative_label": "Negative screening class in the diabetes dataset",
     },
     "kidney": {
-        "label": "Maladie rénale",
-        "description": "Données de maladie rénale chronique (D12).",
+        "label": "Kidney disease",
+        "description": "Chronic kidney disease data (D12).",
         "dataset": "D12_ckd",
-        "positive_label": "Classe associée à la maladie rénale chronique (jeu D12)",
-        "negative_label": "Classe associée à l'absence de maladie rénale chronique (jeu D12)",
+        "positive_label": "Class associated with chronic kidney disease (D12)",
+        "negative_label": "Class associated with no chronic kidney disease (D12)",
     },
 }
 
 MODEL_OPTIONS = {
-    "Classical_Bagging": "Bagging classique",
-    "Decision_Tree": "Arbre de décision",
-    "Random_Forest": "Forêt aléatoire",
+    "Classical_Bagging": "Classical Bagging",
+    "Decision_Tree": "Decision Tree",
+    "Random_Forest": "Random Forest",
     "Extra_Trees": "Extra Trees",
     "Dagging": "Dagging",
     "Random_Subspace": "Random Subspace",
-    "Classical_Boosting": "Boosting classique",
+    "Classical_Boosting": "Classical Boosting",
     "AdaBoost": "AdaBoost",
     "CatBoost": "CatBoost",
     "XGBoost": "XGBoost",
     "LightGBM": "LightGBM",
     "LogitBoost": "LogitBoost",
-    "Classical_Stacking": "Stacking classique",
-    "Two_Level_Stacking": "Stacking à deux niveaux",
-    "Multi_Level_Stacking": "Stacking multiniveau",
+    "Classical_Stacking": "Classical Stacking",
+    "Two_Level_Stacking": "Two-Level Stacking",
+    "Multi_Level_Stacking": "Multi-Level Stacking",
 }
 
 FIXED_RECOMMENDATIONS: dict[str, dict[str, Any]] = {
     "heart": {
         "model": "Two_Level_Stacking",
-        "model_label": "Stacking à deux niveaux",
+        "model_label": "Two-Level Stacking",
         "f1": 0.8081,
         "f1_std": 0.0698,
         "roc_auc": 0.9076,
@@ -84,7 +84,7 @@ FIXED_RECOMMENDATIONS: dict[str, dict[str, Any]] = {
     },
     "diabetes": {
         "model": "Classical_Stacking",
-        "model_label": "Stacking classique",
+        "model_label": "Classical Stacking",
         "f1": 0.9547,
         "f1_std": 0.0102,
         "roc_auc": 0.9771,
@@ -93,7 +93,7 @@ FIXED_RECOMMENDATIONS: dict[str, dict[str, Any]] = {
     },
     "kidney": {
         "model": "Classical_Stacking",
-        "model_label": "Stacking classique",
+        "model_label": "Classical Stacking",
         "f1": 0.994,
         "f1_std": 0.008,
         "roc_auc": 0.9999,
@@ -110,7 +110,7 @@ def _category(category: str) -> dict[str, str]:
     try:
         return CATEGORIES[category]
     except KeyError as exc:
-        raise ValueError("Catégorie non prise en charge.") from exc
+        raise ValueError("Unsupported category.") from exc
 
 
 @lru_cache(maxsize=len(CATEGORIES))
@@ -175,28 +175,28 @@ def _validated_row(category: str, values: dict[str, Any]) -> pd.DataFrame:
     missing = [name for name in expected if name not in values]
     extra = [name for name in values if name not in expected]
     if missing or extra:
-        raise ValueError("Les champs fournis ne correspondent pas au formulaire de cette catégorie.")
+        raise ValueError("The submitted fields do not match this category's form.")
 
     numeric, _ = split_columns(X)
     row: dict[str, Any] = {}
     for name in expected:
         value = values[name]
         if value is None or value == "":
-            raise ValueError(f"Le champ « {name} » est obligatoire.")
+            raise ValueError(f"Field '{name}' is required.")
         if name in numeric:
             if isinstance(value, bool):
-                raise ValueError(f"Le champ « {name} » doit être numérique.")
+                raise ValueError(f"Field '{name}' must be numeric.")
             try:
                 number = float(value)
             except (TypeError, ValueError) as exc:
-                raise ValueError(f"Le champ « {name} » doit être numérique.") from exc
+                raise ValueError(f"Field '{name}' must be numeric.") from exc
             if not math.isfinite(number):
-                raise ValueError(f"Le champ « {name} » doit être un nombre fini.")
+                raise ValueError(f"Field '{name}' must be a finite number.")
             row[name] = number
         else:
             choices = set(X[name].dropna().astype(str).unique())
             if not isinstance(value, str) or value not in choices:
-                raise ValueError(f"Valeur non reconnue pour le champ « {name} ».")
+                raise ValueError(f"Unrecognized value for field '{name}'.")
             row[name] = value
     return pd.DataFrame([row], columns=expected)
 
@@ -205,7 +205,7 @@ def _validated_row(category: str, values: dict[str, Any]) -> pd.DataFrame:
 def _trained_pipeline(category: str, model_name: str) -> tuple[Pipeline, int]:
     _category(category)
     if model_name not in MODEL_OPTIONS:
-        raise ValueError("Modèle non pris en charge.")
+        raise ValueError("Unsupported model.")
     X, y = _dataset(category)
     estimator = get_models()[model_name]
     pipeline = Pipeline([
@@ -239,7 +239,7 @@ def _model_benchmark(category: str, n_jobs: int) -> tuple[dict[str, Any], ...]:
             "roc_auc_std": float(fold_results["roc_auc"].std(ddof=0)),
         }
         if not all(math.isfinite(value) for value in metrics.values()):
-            raise ValueError(f"Évaluation incomplète pour le modèle « {model_name} ».")
+            raise ValueError(f"Incomplete evaluation for model '{model_name}'.")
         leaderboard.append({
             "model": model_name,
             "model_label": MODEL_OPTIONS[model_name],
@@ -281,9 +281,9 @@ def predict(category: str, values: dict[str, Any], model_name: str = "Random_For
         "prediction_label": spec["positive_label"] if prediction == 1 else spec["negative_label"],
         "positive_score": round(positive_score, 4),
         "disclaimer": (
-            "Résultat expérimental non diagnostique. Le modèle n'a pas été validé cliniquement; "
-            "son score n'est pas une probabilité médicale calibrée et ne remplace pas "
-            "l'évaluation d'un professionnel."
+            "Experimental result, not a diagnosis. The model has not been clinically validated; "
+            "its score is not a calibrated medical probability and does not replace "
+            "assessment by a healthcare professional."
         ),
         "technical": {
             "dataset": spec["dataset"],

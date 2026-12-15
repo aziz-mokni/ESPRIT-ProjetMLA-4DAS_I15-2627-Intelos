@@ -34,7 +34,13 @@ def test_api_requires_login_and_rejects_incorrect_password(client):
 
 
 def test_web_interface_and_assets_are_served(client):
-    assert "Connexion sécurisée" in client.get("/").text
+    page = client.get("/").text
+    assert '<html lang="en">' in page
+    assert "Secure sign in" in page
+    assert "hero-healthcare.png" in client.get("/static/app.css").text
+    image = client.get("/static/images/medical/hero-healthcare.png")
+    assert image.status_code == 200
+    assert image.headers["content-type"] == "image/png"
     assert client.get("/static/app.css").status_code == 200
     assert client.get("/static/app.js").status_code == 200
     assert client.get("/static/health_center/css/tooplate-style.css").status_code == 200
@@ -180,7 +186,7 @@ def test_expert_chooses_model_and_other_roles_use_fixed_recommendation(client, m
     )
     assert missing_model_result.status_code == 503
     assert missing_model_result.json()["detail"] == (
-        "Le classement ne contient pas le modèle sélectionné."
+        "The ranking does not contain the selected model."
     )
 
     simple_result = client.post(

@@ -25,8 +25,8 @@ _sessions: dict[str, tuple[str, datetime]] = {}
 _sessions_lock = Lock()
 
 app = FastAPI(
-    title="Ensemble Disease — aide à la décision expérimentale",
-    description="API de démonstration pour des prédictions expérimentales non diagnostiques.",
+    title="Ensemble Disease — Experimental Decision Support",
+    description="Demonstration API for experimental, non-diagnostic predictions.",
     version="0.1.0",
 )
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
@@ -59,12 +59,12 @@ def _configured_users() -> dict[str, tuple[str, str]]:
         if not username or not password:
             raise HTTPException(
                 status_code=503,
-                detail="Les comptes d'accès ne sont pas configurés sur le serveur.",
+                detail="Access accounts are not configured on the server.",
             )
         if username in users:
             raise HTTPException(
                 status_code=503,
-                detail="Les noms des comptes d'accès doivent être différents.",
+                detail="Access account usernames must be unique.",
             )
         users[username] = (password, role)
     return users
@@ -87,7 +87,7 @@ def current_role(
     if role is None:
         raise HTTPException(
             status_code=401,
-            detail="Authentification requise ou session expirée.",
+            detail="Authentication is required or the session has expired.",
             headers={"WWW-Authenticate": "Bearer"},
         )
     return role
@@ -103,7 +103,7 @@ def login(request: LoginRequest) -> TokenResponse:
     users = _configured_users()
     account = users.get(request.username)
     if account is None or not hmac.compare_digest(account[0], request.password):
-        raise HTTPException(status_code=401, detail="Identifiant ou mot de passe incorrect.")
+        raise HTTPException(status_code=401, detail="Incorrect username or password.")
 
     token = secrets.token_urlsafe(32)
     expires_at = datetime.now(timezone.utc) + SESSION_TTL
@@ -150,7 +150,7 @@ def category_schema(
         logger.error("Dataset unavailable for category %s: %s", category, exc)
         raise HTTPException(
             status_code=503,
-            detail="Le jeu de données requis est indisponible sur le serveur.",
+            detail="The required dataset is unavailable on the server.",
         ) from exc
 
     if role == "ml_expert":
@@ -175,7 +175,7 @@ def category_benchmark(
             logger.error("Fixed recommendation missing for category %s: %s", category, exc)
             raise HTTPException(
                 status_code=503,
-                detail="La recommandation fixe de cette catégorie n'est pas configurée.",
+                detail="The fixed recommendation for this category is not configured.",
             ) from exc
         return {
             "category": category,
@@ -192,7 +192,7 @@ def category_benchmark(
         logger.error("Dataset unavailable for benchmark category %s: %s", category, exc)
         raise HTTPException(
             status_code=503,
-            detail="Le jeu de données requis est indisponible sur le serveur.",
+            detail="The required dataset is unavailable on the server.",
         ) from exc
 
     response = {
@@ -212,20 +212,20 @@ def create_prediction(
 ) -> dict[str, Any]:
     if role == "ml_expert":
         if request.model is None:
-            raise HTTPException(status_code=422, detail="Le profil expert doit choisir un modèle.")
+            raise HTTPException(status_code=422, detail="The ML expert must select a model.")
         if request.model not in inference.MODEL_OPTIONS:
-            raise HTTPException(status_code=422, detail="Modèle non pris en charge.")
+            raise HTTPException(status_code=422, detail="Unsupported model.")
         model_name = request.model
     else:
         if request.model is not None:
-            raise HTTPException(status_code=403, detail="Le choix manuel est réservé au profil expert.")
+            raise HTTPException(status_code=403, detail="Manual model selection is restricted to the ML expert role.")
         model_name = None
 
     try:
         if role == "ml_expert":
             leaderboard = inference.benchmark_models(request.category)
             if not leaderboard:
-                raise HTTPException(status_code=503, detail="Le classement des modèles est vide.")
+                raise HTTPException(status_code=503, detail="The model ranking is empty.")
             selected_metrics = next(
                 (item for item in leaderboard if item["model"] == model_name),
                 None,
@@ -233,7 +233,7 @@ def create_prediction(
             if selected_metrics is None:
                 raise HTTPException(
                     status_code=503,
-                    detail="Le classement ne contient pas le modèle sélectionné.",
+                    detail="The ranking does not contain the selected model.",
                 )
         else:
             selected_metrics = inference.recommended_model(request.category)
@@ -249,13 +249,13 @@ def create_prediction(
         )
         raise HTTPException(
             status_code=503,
-            detail="La recommandation fixe de cette catégorie n'est pas configurée.",
+            detail="The fixed recommendation for this category is not configured.",
         ) from exc
     except FileNotFoundError as exc:
         logger.error("Dataset unavailable for prediction category %s: %s", request.category, exc)
         raise HTTPException(
             status_code=503,
-            detail="Le jeu de données requis est indisponible sur le serveur.",
+            detail="The required dataset is unavailable on the server.",
         ) from exc
 
     result["model_performance"] = selected_metrics
