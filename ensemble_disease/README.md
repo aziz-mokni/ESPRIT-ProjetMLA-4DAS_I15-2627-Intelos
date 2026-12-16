@@ -82,15 +82,17 @@ The JSON API uses bearer tokens returned by `POST /api/login` and offers
 `GET /api/categories/{category}/benchmark`, plus `POST /api/predict`. Tokens are held in server memory and expire after eight
 hours. Configure TLS, managed identity/SSO, secure secret storage, and a
 privacy/compliance review before any deployment beyond a trusted local demo.
+The login page's “Remember me” option saves only the username locally; bearer
+tokens remain in tab-scoped session storage and server session handling is unchanged.
 The selected model is trained on the configured local dataset and cached in
 process memory; the benchmark does not establish clinical validity.
 
-The web layout uses the user-provided Tooplate Health Template 2098 base. Its
-original template credit is retained in the interface.
-An optional wide hero image can replace the built-in banner image at
-`src/ensemble_disease/static/images/medical/hero-healthcare.png` (recommended:
-landscape 16:9, with clear space on the left and no embedded text). If this
-file is absent, the interface falls back to the bundled Health Center image.
+The dashboard uses the user-provided Tooplate Health Template 2098 base. Its
+original template credit is retained in the interface. The login page uses a
+responsive split-screen layout for professional access. The optional image at
+`src/ensemble_disease/static/images/medical/hero-healthcare.png` is used on the
+login screen and dashboard banner (recommended: landscape 16:9, with no embedded
+text). If it is absent, both fall back to bundled Health Center imagery.
 Category and result icons use the existing Font Awesome assets; no additional
 medical illustrations are required.
 

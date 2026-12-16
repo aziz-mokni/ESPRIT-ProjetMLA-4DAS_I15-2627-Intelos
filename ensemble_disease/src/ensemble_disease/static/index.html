@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#2458c6">
+  <meta name="theme-color" content="#183153">
   <meta name="author" content="Ensemble Disease — Tooplate Health Template 2098 base">
-  <title>Health Center — Clinical decision support</title>
+  <title>Health Center — AI Disease Prediction</title>
   <link rel="stylesheet" href="/static/health_center/css/bootstrap.min.css">
   <link rel="stylesheet" href="/static/health_center/css/font-awesome.min.css">
   <link rel="stylesheet" href="/static/health_center/css/tooplate-style.css">
   <link rel="stylesheet" href="/static/app.css">
 </head>
-<body id="top">
+<body id="top" class="hc-login-screen">
   <a class="hc-skip-link" href="#main-content">Skip to main content</a>
   <div id="sr-status" class="hc-sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
 
@@ -58,43 +58,137 @@
     </section>
 
     <!-- ===================== CONNEXION ===================== -->
-    <section id="login-view" class="application-section" aria-labelledby="login-title">
-      <div class="container login-layout">
-        <div class="login-panel hc-reveal">
-          <div class="section-title">
-            <p class="eyebrow">PROFESSIONAL WORKSPACE</p>
-            <h2 id="login-title">Secure sign in</h2>
-            <p>Use the account credentials provided by your administrator to access the application.</p>
+    <section id="login-view" class="hc-login-page" aria-labelledby="login-title">
+      <div class="hc-login-layout">
+        <aside class="hc-login-visual" aria-label="Health Center clinical decision support">
+          <img class="hc-login-photo" src="/static/images/medical/hero-healthcare.png" alt="" aria-hidden="true">
+          <div class="hc-login-visual-wash" aria-hidden="true"></div>
+          <div class="hc-login-visual-content">
+            <a class="hc-login-brand" href="#top" aria-label="Health Center home">
+              <span class="hc-login-brand-mark" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>
+                </svg>
+              </span>
+              <span>Health Center</span>
+            </a>
+
+            <div class="hc-login-copy">
+              <p class="hc-login-eyebrow">AI-POWERED CLINICAL SUPPORT</p>
+              <h1>Better Insights.<br>Smarter Healthcare.</h1>
+              <p>An intelligent clinical decision-support platform designed to help doctors explore disease predictions.</p>
+            </div>
+
+            <div class="hc-login-proof" aria-hidden="true">
+              <span class="hc-login-proof-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 12h4l3-8 4 16 3-8h4"></path>
+                </svg>
+              </span>
+              <span>
+                <strong>Clarity for every care decision</strong>
+                <small>Thoughtful insights, grounded in data</small>
+              </span>
+            </div>
+
+            <span class="hc-login-decoration hc-login-decoration-cross" aria-hidden="true">+</span>
+            <span class="hc-login-decoration hc-login-decoration-ring" aria-hidden="true"></span>
+            <p class="hc-login-visual-footnote">Designed for healthcare professionals</p>
           </div>
-          <form id="login-form" novalidate>
-            <div class="field">
-              <label for="username">Professional username <span class="hc-required" aria-hidden="true">*</span></label>
-              <input class="form-control" id="username" name="username" autocomplete="username"
-                     autocapitalize="none" spellcheck="false" required aria-required="true">
-            </div>
-            <div class="field">
-              <label for="password">Password <span class="hc-required" aria-hidden="true">*</span></label>
-              <div class="hc-password-wrap">
-                <input class="form-control" id="password" name="password" type="password"
-                       autocomplete="current-password" required aria-required="true">
-                <button id="toggle-password" class="hc-icon-button" type="button"
-                        aria-label="Show password" aria-pressed="false">
-                  <i class="fa fa-eye" aria-hidden="true"></i>
+        </aside>
+
+        <div class="hc-login-main">
+          <div class="hc-login-content">
+            <a class="hc-login-mobile-brand" href="#top" aria-label="Health Center home">
+              <span class="hc-login-brand-mark" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>
+                </svg>
+              </span>
+              <span>Health Center</span>
+            </a>
+
+            <div class="hc-login-card">
+              <p class="hc-login-kicker">PROFESSIONAL ACCESS</p>
+              <h2 id="login-title">Welcome Back <span aria-hidden="true">👋</span></h2>
+              <p class="hc-login-subtitle">Sign in to access your medical dashboard.</p>
+
+              <form id="login-form" class="hc-login-form" novalidate>
+                <div class="hc-login-field">
+                  <label for="username">Work email or username <span class="hc-required" aria-hidden="true">*</span></label>
+                  <div class="hc-login-input">
+                    <svg class="hc-field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="3" y="5" width="18" height="14" rx="2"></rect>
+                      <path d="m3 7 9 6 9-6"></path>
+                    </svg>
+                    <input class="form-control" id="username" name="username" type="text" inputmode="email"
+                           autocomplete="username" autocapitalize="none" spellcheck="false"
+                           placeholder="Enter your email or username" required aria-required="true">
+                  </div>
+                </div>
+
+                <div class="hc-login-field">
+                  <label for="password">Password <span class="hc-required" aria-hidden="true">*</span></label>
+                  <div class="hc-login-input hc-password-wrap">
+                    <svg class="hc-field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="3" y="11" width="18" height="10" rx="2"></rect>
+                      <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                    </svg>
+                    <input class="form-control" id="password" name="password" type="password"
+                           autocomplete="current-password" placeholder="Enter your password"
+                           required aria-required="true">
+                    <button id="toggle-password" class="hc-login-password-toggle" type="button"
+                            aria-label="Show password" aria-pressed="false">
+                      <svg data-eye-open viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"></path>
+                        <circle cx="12" cy="12" r="3"></circle>
+                      </svg>
+                      <svg data-eye-closed viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+                        <path d="m3 3 18 18"></path>
+                        <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"></path>
+                        <path d="M9.9 5.2A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a14 14 0 0 1-3 3.8"></path>
+                        <path d="M6.6 6.6C3.6 8.5 2 12 2 12a14 14 0 0 0 10 7c1 0 2-.2 2.9-.5"></path>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="hc-login-options">
+                  <label class="hc-remember-label" for="remember-me">
+                    <input id="remember-me" name="remember-me" type="checkbox">
+                    <span class="hc-custom-checkbox" aria-hidden="true"></span>
+                    <span>Remember me</span>
+                  </label>
+                  <a id="forgot-password-link" href="#forgot-password-help" aria-controls="forgot-password-help" aria-expanded="false">Forgot password?</a>
+                </div>
+                <p id="forgot-password-help" class="hc-forgot-help" role="status" hidden>
+                  For account recovery, please contact your system administrator.
+                </p>
+
+                <button id="login-submit" class="hc-login-submit" type="submit">
+                  <span class="hc-spinner" aria-hidden="true"></span>
+                  <span id="login-submit-label">Sign In</span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M5 12h14"></path>
+                    <path d="m12 5 7 7-7 7"></path>
+                  </svg>
                 </button>
-              </div>
+                <p id="login-error" class="error-message hc-login-error" role="alert"></p>
+              </form>
             </div>
-            <button id="login-submit" class="section-btn btn btn-default primary-button" type="submit">
-              <span class="hc-spinner" aria-hidden="true"></span>
-              <span id="login-submit-label">Sign in</span>
-              <i class="fa fa-arrow-right hc-arrow" aria-hidden="true"></i>
-            </button>
-            <p id="login-error" class="error-message" role="alert"></p>
-          </form>
+
+            <div class="hc-login-security">
+              <span class="hc-login-security-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"></path>
+                  <path d="m9 12 2 2 4-4"></path>
+                </svg>
+              </span>
+              <span><strong>Secure access</strong><small>For authorized healthcare professionals</small></span>
+            </div>
+            <p class="hc-login-copyright">© 2026 Health Center. All rights reserved.</p>
+          </div>
         </div>
-        <figure class="login-visual hc-reveal">
-          <img src="/static/health_center/images/appointment-image.jpg" alt="Healthcare professional during a consultation">
-          <figcaption>Experimental decision support — never a standalone diagnosis.</figcaption>
-        </figure>
       </div>
     </section>
 

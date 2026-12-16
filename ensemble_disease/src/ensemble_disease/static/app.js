@@ -18,6 +18,9 @@ const loginForm = $("#login-form");
 const loginSubmit = $("#login-submit");
 const loginSubmitLabel = $("#login-submit-label");
 const loginError = $("#login-error");
+const rememberMe = $("#remember-me");
+const forgotPasswordLink = $("#forgot-password-link");
+const forgotPasswordHelp = $("#forgot-password-help");
 const predictionForm = $("#prediction-form");
 const predictButton = $("#predict-button");
 const predictButtonLabel = $("#predict-button-label");
@@ -34,8 +37,17 @@ const resultContent = $("#result-content");
 const computingPanel = $("#computing-panel");
 
 const tokenKey = "ensemble-disease-token";
+const rememberedUsernameKey = "ensemble-disease-remembered-username";
 const FIELDS_PER_STEP = 6;
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function restoreRememberedUsername() {
+  const rememberedUsername = localStorage.getItem(rememberedUsernameKey);
+  $("#username").value = rememberedUsername || "";
+  rememberMe.checked = Boolean(rememberedUsername);
+}
+
+restoreRememberedUsername();
 
 /* ---------- État ---------- */
 const state = {
@@ -346,6 +358,7 @@ async function signOut(sendRequest = true, message = "") {
   fieldsContainer.replaceChildren();
   hideResult();
   document.body.classList.remove("hc-authenticated");
+  document.body.classList.add("hc-login-screen");
   computingPanel.hidden = true;
   loginView.hidden = false;
   appView.hidden = true;
@@ -353,7 +366,11 @@ async function signOut(sendRequest = true, message = "") {
   $("#app-nav-prediction").hidden = true;
   $("#hero-cta").setAttribute("href", "#login-view");
   setText("#hero-cta-label", "Open professional workspace");
+  loginForm.reset();
+  restoreRememberedUsername();
   showError(loginError, warning);
+  forgotPasswordHelp.hidden = true;
+  forgotPasswordLink.setAttribute("aria-expanded", "false");
   setLoginBusy(false);
   if (sendRequest) $("#username").focus();
 }
@@ -362,8 +379,9 @@ function setLoginBusy(busy) {
   loginSubmit.disabled = busy;
   loginSubmit.classList.toggle("is-loading", busy);
   loginSubmit.setAttribute("aria-busy", String(busy));
-  loginSubmitLabel.textContent = busy ? "Signing in…" : "Sign in";
-  for (const input of $$("input", loginForm)) input.readOnly = busy;
+  loginSubmitLabel.textContent = busy ? "Signing in…" : "Sign In";
+  for (const input of $$("input:not([type='checkbox'])", loginForm)) input.readOnly = busy;
+  rememberMe.disabled = busy;
 }
 
 loginForm.addEventListener("submit", async (event) => {
@@ -373,7 +391,7 @@ loginForm.addEventListener("submit", async (event) => {
   const data = new FormData(loginForm);
   const username = String(data.get("username") || "").trim();
   const password = String(data.get("password") || "");
-  if (!username) { showError(loginError, "Enter your professional username."); $("#username").focus(); return; }
+  if (!username) { showError(loginError, "Enter your work email or username."); $("#username").focus(); return; }
   if (!password) { showError(loginError, "Enter your password."); $("#password").focus(); return; }
 
   setLoginBusy(true);
@@ -382,6 +400,8 @@ loginForm.addEventListener("submit", async (event) => {
       method: "POST",
       body: JSON.stringify({ username: data.get("username"), password }),
     });
+    if (rememberMe.checked) localStorage.setItem(rememberedUsernameKey, username);
+    else localStorage.removeItem(rememberedUsernameKey);
     sessionStorage.setItem(tokenKey, result.access_token);
     loginForm.reset();
     await showApplication(result.role);
@@ -399,7 +419,14 @@ $("#toggle-password").addEventListener("click", (event) => {
   input.type = visible ? "text" : "password";
   event.currentTarget.setAttribute("aria-pressed", String(visible));
   event.currentTarget.setAttribute("aria-label", visible ? "Hide password" : "Show password");
-  event.currentTarget.firstElementChild.className = `fa ${visible ? "fa-eye-slash" : "fa-eye"}`;
+  event.currentTarget.querySelector("[data-eye-open]").hidden = visible;
+  event.currentTarget.querySelector("[data-eye-closed]").hidden = !visible;
+});
+
+forgotPasswordLink.addEventListener("click", (event) => {
+  event.preventDefault();
+  forgotPasswordHelp.hidden = !forgotPasswordHelp.hidden;
+  forgotPasswordLink.setAttribute("aria-expanded", String(!forgotPasswordHelp.hidden));
 });
 
 $("#logout-button").addEventListener("click", () => signOut());
@@ -410,6 +437,7 @@ $("#logout-button").addEventListener("click", () => signOut());
 async function showApplication(userRole) {
   state.role = userRole;
   const text = ROLE_TEXT[userRole] || ROLE_TEXT.clinician;
+  document.body.classList.remove("hc-login-screen");
   document.body.classList.add("hc-authenticated");
   loginView.hidden = true;
   appView.hidden = false;

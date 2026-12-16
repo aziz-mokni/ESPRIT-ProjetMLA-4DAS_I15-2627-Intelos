@@ -36,7 +36,9 @@ def test_api_requires_login_and_rejects_incorrect_password(client):
 def test_web_interface_and_assets_are_served(client):
     page = client.get("/").text
     assert '<html lang="en">' in page
-    assert "Secure sign in" in page
+    assert "Welcome Back" in page
+    assert "Remember me" in page
+    assert "forgot-password-link" in page
     assert "hero-healthcare.png" in client.get("/static/app.css").text
     image = client.get("/static/images/medical/hero-healthcare.png")
     assert image.status_code == 200
