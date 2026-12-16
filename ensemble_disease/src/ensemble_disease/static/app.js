@@ -56,7 +56,6 @@ const state = {
   category: null,
   schema: null,
   leaderboard: [],
-  recommended: null,
   fieldMeta: [],          // une entrée par variable du formulaire
   groups: [],             // groupes de champs (étapes pour le clinicien)
   step: 0,
@@ -72,12 +71,12 @@ const ROLE_TEXT = {
   clinician: {
     label: "CLINICIAN",
     title: "Guided assessment",
-    description: "Enter the information step by step. A model is selected automatically, and the result is explained in plain language.",
+    description: "Enter the information step by step. Review the result with the responsible healthcare professional.",
   },
   doctor: {
     label: "DOCTOR",
     title: "Assessment overview",
-    description: "A fixed model selected from the notebook evaluation is used automatically. Its cross-validation metrics are shown and explained.",
+    description: "Review the patient's information and clinical findings. The result supports, but does not replace, clinical judgment.",
   },
   ml_expert: {
     label: "ML EXPERT",
@@ -94,22 +93,19 @@ const CATEGORY_ICONS = {
 };
 
 /* ==========================================================================
-   Glossaire des variables
-   Définitions factuelles des colonnes des jeux de données (Cleveland, ILPD,
-   dépistage précoce du diabète, maladie rénale chronique). Aucune valeur
-   « normale » ni conseil médical n'est indiqué : seules les définitions et
-   les codages du jeu de données sont fournis.
+   Patient-facing clinical field descriptions. These are not reference ranges
+   or medical advice.
    ========================================================================== */
 const YES_NO = { 0: "No", 1: "Yes" };
 
 const GLOSSARY = {
   heart: {
     age: { label: "Age", unit: "years", hint: "Patient age in years." },
-    sex: { label: "Sex", codes: { 0: "Female", 1: "Male" }, hint: "Dataset coding: 1 = male, 0 = female." },
+    sex: { label: "Sex", codes: { 0: "Female", 1: "Male" }, hint: "Sex recorded for the patient." },
     cp: {
       label: "Chest pain type",
       codes: { 1: "Typical angina", 2: "Atypical angina", 3: "Non-anginal pain", 4: "Asymptomatic" },
-      hint: "Chest pain category using the Cleveland dataset coding (1–4).",
+      hint: "Select the reported chest-pain type.",
     },
     trestbps: { label: "Resting blood pressure", unit: "mmHg", hint: "Systolic blood pressure measured at rest on admission." },
     chol: { label: "Serum cholesterol", unit: "mg/dL", hint: "Serum cholesterol level." },
@@ -117,11 +113,11 @@ const GLOSSARY = {
     restecg: {
       label: "Resting electrocardiogram",
       codes: { 0: "Normal", 1: "ST-T wave abnormality", 2: "Probable left ventricular hypertrophy" },
-      hint: "Resting ECG result using the dataset coding.",
+      hint: "Findings from the resting electrocardiogram (ECG).",
     },
     thalach: { label: "Maximum heart rate", unit: "bpm", hint: "Maximum heart rate reached during the exercise test." },
     exang: { label: "Exercise-induced angina", codes: YES_NO, hint: "Whether exercise induced angina-like chest pain." },
-    oldpeak: { label: "Exercise-induced ST depression", hint: "ST-segment depression induced by exercise relative to rest (dataset units)." },
+    oldpeak: { label: "Exercise-induced ST depression", hint: "ST-segment depression during exercise relative to rest." },
     slope: {
       label: "Peak exercise ST-segment slope",
       codes: { 1: "Upsloping", 2: "Flat", 3: "Downsloping" },
@@ -135,26 +131,26 @@ const GLOSSARY = {
     thal: {
       label: "Thallium stress test",
       codes: { 3: "Normal", 6: "Fixed defect", 7: "Reversible defect" },
-      hint: "Stress test result using the dataset coding (3, 6, or 7).",
+      hint: "Result of the thallium stress test.",
     },
   },
   liver: {
     age: { label: "Age", unit: "years", hint: "Patient age in years." },
-    gender: { label: "Sex", hint: "Sex as recorded in the ILPD dataset." },
-    tb: { label: "Total bilirubin", hint: "ILPD dataset measure: Total Bilirubin (dataset units)." },
-    db: { label: "Direct bilirubin", hint: "ILPD dataset measure: Direct Bilirubin (dataset units)." },
-    alkphos: { label: "Alkaline phosphatase", hint: "ILPD dataset measure: Alkaline Phosphotase (dataset units)." },
-    sgpt: { label: "ALT (alanine aminotransferase)", hint: "ILPD dataset measure: SGPT (dataset units)." },
-    sgot: { label: "AST (aspartate aminotransferase)", hint: "ILPD dataset measure: SGOT (dataset units)." },
-    tp: { label: "Total proteins", hint: "ILPD dataset measure: Total Proteins (dataset units)." },
-    alb: { label: "Albumin", hint: "ILPD dataset measure: Albumin (dataset units)." },
-    ag: { label: "Albumin-to-globulin ratio", hint: "ILPD dataset measure: A/G Ratio." },
-    agratio: { label: "Albumin-to-globulin ratio", hint: "ILPD dataset measure: A/G Ratio." },
+    gender: { label: "Sex", hint: "Sex recorded for the patient." },
+    tb: { label: "Total bilirubin", hint: "Total bilirubin concentration." },
+    db: { label: "Direct bilirubin", hint: "Direct bilirubin concentration." },
+    alkphos: { label: "Alkaline phosphatase", hint: "Alkaline phosphatase concentration." },
+    sgpt: { label: "ALT (alanine aminotransferase)", hint: "Alanine aminotransferase concentration." },
+    sgot: { label: "AST (aspartate aminotransferase)", hint: "Aspartate aminotransferase concentration." },
+    tp: { label: "Total proteins", hint: "Serum total protein concentration." },
+    alb: { label: "Albumin", hint: "Serum albumin concentration." },
+    ag: { label: "Albumin-to-globulin ratio", hint: "Ratio of albumin to globulin." },
+    agratio: { label: "Albumin-to-globulin ratio", hint: "Ratio of albumin to globulin." },
   },
   diabetes: {
     age: { label: "Age", unit: "years", hint: "Patient age in years." },
-    gender: { label: "Sex", hint: "Sex as recorded in the screening dataset." },
-    polyuria: { label: "Polyuria (frequent urination)", hint: "Symptom recorded as present (Yes) or absent (No) in the screening dataset." },
+    gender: { label: "Sex", hint: "Sex recorded for the patient." },
+    polyuria: { label: "Polyuria (frequent urination)", hint: "Frequent urination, present or absent." },
     polydipsia: { label: "Polydipsia (excessive thirst)", hint: "Symptom recorded as present (Yes) or absent (No)." },
     suddenweightloss: { label: "Sudden weight loss", hint: "Symptom recorded as present (Yes) or absent (No)." },
     weakness: { label: "Weakness", hint: "Symptom recorded as present (Yes) or absent (No)." },
@@ -167,31 +163,31 @@ const GLOSSARY = {
     partialparesis: { label: "Partial paresis", hint: "Partial muscle weakness, recorded as present (Yes) or absent (No)." },
     musclestiffness: { label: "Muscle stiffness", hint: "Symptom recorded as present (Yes) or absent (No)." },
     alopecia: { label: "Alopecia (hair loss)", hint: "Symptom recorded as present (Yes) or absent (No)." },
-    obesity: { label: "Obesity", hint: "Recorded as present (Yes) or absent (No) in the screening dataset." },
+    obesity: { label: "Obesity", hint: "Obesity recorded as present or absent." },
   },
   kidney: {
     age: { label: "Age", unit: "years", hint: "Patient age in years." },
-    bp: { label: "Blood pressure", unit: "mmHg", hint: "Blood pressure as recorded in the dataset." },
+    bp: { label: "Blood pressure", unit: "mmHg", hint: "Blood pressure reading." },
     sg: { label: "Urine specific gravity", hint: "Urine specific gravity." },
-    al: { label: "Urine albumin", hint: "Urine albumin level on the dataset scale from 0 to 5." },
-    su: { label: "Urine sugar", hint: "Urine sugar level on the dataset scale from 0 to 5." },
+    al: { label: "Urine albumin", hint: "Urine albumin level on a scale from 0 to 5." },
+    su: { label: "Urine sugar", hint: "Urine sugar level on a scale from 0 to 5." },
     rbc: { label: "Urine red blood cells", hint: "Qualitative result: normal or abnormal." },
     pc: { label: "Urine pus cells", hint: "Qualitative result: normal or abnormal." },
-    pcc: { label: "Pus cell clumps", hint: "Present or absent, as recorded in the dataset." },
-    ba: { label: "Urine bacteria", hint: "Present or absent, as recorded in the dataset." },
+    pcc: { label: "Pus cell clumps", hint: "Presence or absence of pus cell clumps." },
+    ba: { label: "Urine bacteria", hint: "Presence or absence of bacteria in the urine." },
     bgr: { label: "Random blood glucose", unit: "mg/dL", hint: "Blood glucose measured at a non-fasting time." },
     bu: { label: "Blood urea", unit: "mg/dL", hint: "Blood urea level." },
     sc: { label: "Serum creatinine", unit: "mg/dL", hint: "Serum creatinine level." },
     sod: { label: "Sodium", unit: "mEq/L", hint: "Blood sodium level." },
     pot: { label: "Potassium", unit: "mEq/L", hint: "Blood potassium level." },
     hemo: { label: "Hemoglobin", unit: "g/dL", hint: "Blood hemoglobin level." },
-    pcv: { label: "Packed cell volume (hematocrit)", hint: "Red blood cell volume as recorded in the dataset." },
-    wbcc: { label: "White blood cell count", unit: "cells/mm³", hint: "White blood cell count (dataset units)." },
-    rbcc: { label: "Red blood cell count", unit: "million/mm³", hint: "Red blood cell count (dataset units)." },
+    pcv: { label: "Packed cell volume (hematocrit)", hint: "Proportion of blood volume occupied by red blood cells." },
+    wbcc: { label: "White blood cell count", unit: "cells/mm³", hint: "White blood cell count." },
+    rbcc: { label: "Red blood cell count", unit: "million/mm³", hint: "Red blood cell count." },
     htn: { label: "Hypertension", hint: "History of hypertension: yes or no." },
     dm: { label: "Diabetes mellitus", hint: "History of diabetes: yes or no." },
     cad: { label: "Coronary artery disease", hint: "History of coronary artery disease: yes or no." },
-    appet: { label: "Appetite", hint: "Appetite recorded as good or poor in the dataset." },
+    appet: { label: "Appetite", hint: "Patient-reported appetite: good or poor." },
     pe: { label: "Pedal edema", hint: "Present or absent." },
     ane: { label: "Anemia", hint: "Present or absent." },
   },
@@ -211,7 +207,7 @@ const glossaryFor = (category, name) => (GLOSSARY[category] || {})[normalizeName
 function choiceText(category, name, value) {
   const entry = glossaryFor(category, name);
   if (entry?.codes && Object.prototype.hasOwnProperty.call(entry.codes, value)) {
-    return `${entry.codes[value]} (${value})`;
+    return state.role === "ml_expert" ? `${entry.codes[value]} (${value})` : entry.codes[value];
   }
   return CHOICE_LABELS[String(value).trim().toLowerCase()] || String(value);
 }
@@ -352,7 +348,7 @@ async function signOut(sendRequest = true, message = "") {
   state.loadToken += 1;           // invalide tout chargement en cours
   for (const key of Array.from(timers.keys())) stopTimer(key);
   Object.assign(state, {
-    role: null, schema: null, leaderboard: [], recommended: null, fieldMeta: [], groups: [],
+    role: null, schema: null, leaderboard: [], fieldMeta: [], groups: [],
     step: 0, loading: false, submitting: false, ready: false, lastResult: null,
   });
   fieldsContainer.replaceChildren();
@@ -450,11 +446,12 @@ async function showApplication(userRole) {
   setText("#page-title", text.title);
   setText("#page-description", text.description);
   $("#assessment-subtitle").firstChild.textContent = userRole === "clinician"
-    ? "Enter the information step by step. Fields marked "
-    : "Fields are based on the selected dataset. Fields marked ";
+    ? "Enter information step by step. Fields marked "
+    : userRole === "ml_expert"
+      ? "Fields are based on the selected dataset. Fields marked "
+      : "Enter patient information. Fields marked ";
   $("#step-badge").textContent = userRole === "clinician" ? "GUIDED ASSESSMENT" : "ASSESSMENT";
   $("#expert-model-container").hidden = userRole !== "ml_expert";
-  $("#doctor-recommendation").hidden = userRole !== "doctor";
   $("#benchmark-panel").hidden = userRole !== "ml_expert";
   $("#load-error").hidden = true;
   updateControls();
@@ -509,9 +506,8 @@ $("#retry-button").addEventListener("click", () => {
 async function prepareCategory(category) {
   const token = ++state.loadToken;
   const isExpert = state.role === "ml_expert";
-  const isDoctor = state.role === "doctor";
 
-  Object.assign(state, { loading: true, ready: false, schema: null, leaderboard: [], recommended: null, step: 0 });
+  Object.assign(state, { loading: true, ready: false, schema: null, leaderboard: [], step: 0 });
   stopTimer("benchmark");
   $("#load-error").hidden = true;
   hideResult();
@@ -526,7 +522,7 @@ async function prepareCategory(category) {
   setText("#benchmark-status", "");
   modelSelect.replaceChildren();
   const meta = state.categories.find((c) => c.id === category);
-  setText("#category-description", state.role === "clinician" ? "" : (meta?.description || ""));
+  setText("#category-description", state.role === "ml_expert" ? (meta?.description || "") : "");
   setText("#selection-status", "Loading assessment fields…");
   updateControls();
 
@@ -541,35 +537,24 @@ async function prepareCategory(category) {
       modelSelect.replaceChildren(...schema.model_options.map((m) => h("option", { value: m.id, text: m.label })));
     }
 
-    /* 2) Benchmark : seulement pour docteur et expert */
+    /* Only the ML expert receives model evaluation data. */
     if (isExpert) {
       setText("#selection-status", "Comparing all 15 models across five folds. You can fill in the form while this runs.");
       $("#benchmark-loading").hidden = false;
       startTimer("benchmark", $("#benchmark-timer"));
       announce("Comparing all 15 models. The first run may take several minutes.");
-    } else if (isDoctor) {
-      setText("#selection-status", "Loading the fixed notebook-based recommendation…");
-      setText("#recommendation-text", "Loading the fixed recommendation…");
-      $("#recommendation-metrics").replaceChildren();
     } else {
       setText("#selection-status", "");
     }
 
-    if (isExpert || isDoctor) {
+    if (isExpert) {
       const benchmark = await api(`/api/categories/${encodeURIComponent(category)}/benchmark`);
       if (token !== state.loadToken) return;
-      state.recommended = benchmark.recommended_model;
-      state.leaderboard = isExpert ? benchmark.models : [benchmark.recommended_model];
-      if (isExpert) renderBenchmark();
-      if (isDoctor) renderRecommendation(benchmark.recommended_model);
+      state.leaderboard = benchmark.models;
+      renderBenchmark();
     }
 
-    setText(
-      "#selection-status",
-      isExpert ? "Ranking ready. Choose a model from the table, or keep the top-ranked model."
-        : isDoctor ? "Fixed model from notebook evaluation; no benchmark is run."
-          : "A model is selected automatically.",
-    );
+    setText("#selection-status", isExpert ? "Ranking ready. Choose a model from the table, or keep the top-ranked model." : "");
     state.ready = true;
     announce("Assessment form ready.");
   } catch (failure) {
@@ -578,7 +563,6 @@ async function prepareCategory(category) {
     const message = failure.message || "Unable to prepare this category.";
     setText("#selection-status", "");
     setText("#benchmark-status", isExpert ? message : "");
-    if (isDoctor) setText("#recommendation-text", "Recommendation unavailable.");
     showLoadError(message);
   } finally {
     if (token === state.loadToken) {
@@ -620,14 +604,6 @@ function performanceCards(model) {
     metricCard("Mean ROC-AUC", model.roc_auc, model.roc_auc_std,
       "How well the model distinguishes the two classes. 0.5 = chance level; 1 = perfect separation."),
   ];
-}
-
-function renderRecommendation(model) {
-  setText(
-    "#recommendation-text",
-    `For this category, “${model.model_label}” achieved the best results in the notebook evaluation. It is selected automatically; no model selection is needed.`,
-  );
-  $("#recommendation-metrics").replaceChildren(...performanceCards(model));
 }
 
 /* ---------- Model ranking (ML expert) ---------- */
@@ -698,7 +674,7 @@ function nearestKey(keys, target) {
 function buildField(field, index) {
   const category = state.category;
   const info = glossaryFor(category, field.name);
-  const isClinician = state.role === "clinician";
+  const isExpert = state.role === "ml_expert";
   const id = `f${index}`;
   const labelText = info?.label || field.label;
   const unit = info?.unit || "";
@@ -721,7 +697,10 @@ function buildField(field, index) {
     input.append(h("option", { value: "", text: "— Select —" }));
     if (codeKeys) {
       meta.kind = "codes";
-      for (const key of codeKeys) input.append(h("option", { value: String(key), text: `${info.codes[key]} (${key})` }));
+      for (const key of codeKeys) {
+        const label = isExpert ? `${info.codes[key]} (${key})` : info.codes[key];
+        input.append(h("option", { value: String(key), text: label }));
+      }
       const fallback = Number.isFinite(field.default) ? nearestKey(codeKeys, field.default) : null;
       input.value = fallback === null ? "" : String(fallback);
     } else {
@@ -731,8 +710,8 @@ function buildField(field, index) {
   } else {
     input = h("input", { class: "form-control", id: `${id}-input`, name: field.name, type: "number", step: "any", inputmode: "decimal" });
     input.value = field.default ?? "";
-    if (field.minimum !== null) input.dataset.referenceMinimum = field.minimum;
-    if (field.maximum !== null) input.dataset.referenceMaximum = field.maximum;
+    if (state.role === "ml_expert" && field.minimum !== null) input.dataset.referenceMinimum = field.minimum;
+    if (state.role === "ml_expert" && field.maximum !== null) input.dataset.referenceMaximum = field.maximum;
   }
   input.required = true;
   input.setAttribute("aria-required", "true");
@@ -740,13 +719,13 @@ function buildField(field, index) {
   meta.input = input;
 
   const hintText = info?.hint
-    || (field.type === "choice" ? "Select the value that applies." : "Enter a value using the dataset's units and definitions.");
+    || (field.type === "choice" ? "Select the value that applies." : "Enter the value using the unit shown.");
   const hintEl = h("p", { class: "hc-hint", id: `${id}-hint`, text: hintText });
-  const rangeEl = !isClinician && meta.kind === "number" && meta.min !== null && meta.max !== null
+  const rangeEl = isExpert && meta.kind === "number" && meta.min !== null && meta.max !== null
     ? h("p", { class: "hc-range", id: `${id}-range`, text: `Observed dataset range: ${fmt(meta.min, 2)}–${fmt(meta.max, 2)}${unit ? ` ${unit}` : ""}` })
     : null;
   const prefill = input.value !== ""
-    ? h("span", { class: "hc-prefill-tag", text: "Typical value prefilled — please verify" })
+    ? h("span", { class: "hc-prefill-tag", text: "Prefilled placeholder — verify against the patient record" })
     : null;
   meta.errorEl = h("p", { class: "hc-field-error", id: `${id}-err` });
   meta.warnEl = h("p", { class: "hc-field-warning", id: `${id}-warn` });
@@ -754,7 +733,7 @@ function buildField(field, index) {
 
   const label = h("label", { for: input.id },
     labelText, " ", h("span", { class: "hc-required", "aria-hidden": "true", text: "*" }),
-    isClinician ? null : h("span", { class: "hc-var", "aria-hidden": "true", text: field.name }));
+    isExpert ? h("span", { class: "hc-var", "aria-hidden": "true", text: field.name }) : null);
   const row = h("div", { class: "hc-input-row" }, input, unit ? h("span", { class: "hc-unit", text: unit, "aria-hidden": "true" }) : null);
   meta.wrapper = h("div", { class: `hc-field${prefill ? "" : " is-edited"}` }, label, row, hintEl, rangeEl, prefill, meta.errorEl, meta.warnEl);
 
@@ -861,6 +840,7 @@ function renderReview(group) {
 /* ---------- Validation ---------- */
 function checkRange(meta) {
   meta.warnEl.textContent = "";
+  if (state.role !== "ml_expert") return false;
   if (meta.kind !== "number" || meta.input.value === "") return false;
   const value = Number(meta.input.value);
   if (!Number.isFinite(value) || meta.min === null || meta.max === null) return false;
@@ -925,7 +905,7 @@ function updateProgress() {
   $("#form-progress-bar").style.width = `${(edited / total) * 100}%`;
   setText(
     "#form-progress-text",
-    `${edited} of ${total} field${edited === 1 ? "" : "s"} entered or changed. The remaining fields keep their typical prefilled values; please review them.`,
+    `${edited} of ${total} field${edited === 1 ? "" : "s"} entered or changed. Please verify prefilled information against the patient record.`,
   );
 }
 
@@ -952,7 +932,7 @@ function updateControls() {
   predictButtonLabel.textContent = state.submitting
     ? "Calculating…"
     : state.loading
-      ? (state.role === "ml_expert" ? "Comparing models…" : "Preparing models…")
+      ? (state.role === "ml_expert" ? "Comparing models…" : "Preparing assessment…")
       : "Run experimental assessment";
   predictionForm.setAttribute("aria-busy", String(busy));
 }
@@ -1023,7 +1003,7 @@ predictionForm.addEventListener("submit", async (event) => {
   computingPanel.hidden = false;
   setText("#computing-text", state.role === "ml_expert"
     ? "Checking the input and running the selected model. The first assessment for a category may take longer."
-    : "Checking the input and running the model. The first assessment for a category may take a little longer.");
+    : "Reviewing the entered information and preparing the assessment.");
   startTimer("compute", $("#computing-timer"));
   updateControls();
   announce("Assessment in progress.");
@@ -1058,21 +1038,89 @@ function hideResult() {
   resultContent.replaceChildren();
 }
 
+function predictionSentence(result, role) {
+  const condition = (result.category_label || "this condition").toLowerCase();
+  if (role === "ml_expert") {
+    return result.prediction === 1
+      ? `Prediction: The model found a pattern associated with ${condition}.`
+      : `Prediction: The model did not find a pattern associated with ${condition}.`;
+  }
+  if (role === "doctor") {
+    return result.prediction === 1
+      ? `Clinical decision support: The entered findings are associated with a pattern seen in ${condition}.`
+      : `Clinical decision support: The entered findings do not show that pattern; this does not exclude ${condition}.`;
+  }
+  return result.prediction === 1
+    ? `Result: The information entered matches a pattern sometimes seen with ${condition}.`
+    : `Result: The information entered did not match that pattern. This does not mean the person is healthy.`;
+}
+
+function insightFact(label, value, note) {
+  return h("div", { class: "hc-role-fact" },
+    h("span", { text: label }),
+    h("strong", { text: value }),
+    h("small", { text: note }));
+}
+
+function roleInsightCard(role, result, snapshot, flaggedRange, flaggedPrefill) {
+  if (role === "clinician") {
+    return h("section", { class: "hc-role-insight is-clinician", "aria-label": "Care team summary" },
+      h("div", { class: "hc-role-insight-heading" },
+        h("p", { class: "hc-role-insight-kicker", text: "CLINICIAN VIEW" }),
+        h("h4", {}, icon("fa-comments-o"), "Next steps")),
+      h("p", { class: "hc-role-insight-copy", text: "Share this result with the responsible healthcare professional. They can review it with the person's symptoms, health history, and other test results." }),
+      h("div", { class: "hc-role-insight-facts" },
+        insightFact("Prefilled information", `${flaggedPrefill.length} of ${snapshot.length}`, "Confirm it against the patient record.")));
+  }
+
+  if (role === "doctor") {
+    return h("section", { class: "hc-role-insight is-doctor", "aria-label": "Doctor summary" },
+      h("div", { class: "hc-role-insight-heading" },
+        h("p", { class: "hc-role-insight-kicker", text: "DOCTOR VIEW" }),
+        h("h4", {}, icon("fa-user-md"), "Clinical interpretation")),
+      h("p", { class: "hc-role-insight-copy", text: "Correlate this finding with the patient's presenting symptoms, relevant history, physical examination, and diagnostic work-up. It is not diagnostic in isolation." }),
+      h("div", { class: "hc-role-insight-facts" },
+        insightFact("Clinical correlation", "History · examination · investigations", "Interpret in the context of the full presentation."),
+        insightFact("Entries to confirm", `${flaggedPrefill.length} of ${snapshot.length}`, "Verify prefilled information against the patient record.")));
+  }
+
+  const performance = result.model_performance;
+  const modelLabel = result.technical?.model_label || performance?.model_label || "Unavailable";
+  const validationFolds = performance?.cv_folds || 5;
+  const selectedIndex = state.leaderboard.findIndex((model) => model.model === result.technical?.model);
+  const selectedRank = selectedIndex >= 0 ? `${selectedIndex + 1} of ${state.leaderboard.length}` : "Not ranked";
+  const leader = state.leaderboard[0];
+  const f1Gap = leader && Number.isFinite(performance?.f1)
+    ? fmtFixed(Math.max(0, leader.f1 - performance.f1), 3)
+    : "Unavailable";
+  const validation = performance
+    ? `${fmtFixed(performance.f1, 3)} F1 · ${fmtFixed(performance.roc_auc, 3)} ROC-AUC`
+    : "Unavailable";
+
+  return h("section", { class: "hc-role-insight is-expert", "aria-label": "ML expert summary" },
+    h("div", { class: "hc-role-insight-heading" },
+      h("p", { class: "hc-role-insight-kicker", text: "ML EXPERT VIEW" }),
+      h("h4", {}, icon("fa-bar-chart"), "Selected model evidence")),
+    h("p", { class: "hc-role-insight-copy", text: "Compare this model with alternatives before drawing conclusions. Cross-validation scores describe dataset performance, not patient-level certainty." }),
+    h("div", { class: "hc-role-insight-facts" },
+      insightFact("Selected model", modelLabel, `Current ranking: ${selectedRank} by mean F1.`),
+      insightFact(`${validationFolds}-fold validation`, validation, "ROC-AUC breaks F1 ties."),
+      insightFact("F1 gap to leader", f1Gap, "A gap of 0.000 means this model leads the ranking.")));
+}
+
 function renderResult(result, snapshot) {
   const role = state.role;
-  const detailed = role !== "clinician";
+  const detailed = role === "ml_expert";
   const positive = result.prediction === 1;
   const categoryLabel = result.category_label || "this category";
   const performance = result.model_performance;
-  const flaggedRange = snapshot.filter((s) => s.outOfRange);
+  const flaggedRange = detailed ? snapshot.filter((s) => s.outOfRange) : [];
   const flaggedPrefill = snapshot.filter((s) => s.prefilled);
 
   resultPanel.classList.toggle("tone-positive", positive);
   resultPanel.classList.toggle("tone-negative", !positive);
 
-  const headline = positive
-    ? "The entered profile is more similar to positive cases in the dataset"
-    : "The entered profile is more similar to negative cases in the dataset";
+  const headline = predictionSentence(result, role);
 
   /* --- En-tête --- */
   const chips = [
@@ -1085,26 +1133,41 @@ function renderResult(result, snapshot) {
   const head = h("div", { class: "hc-result-head" },
     h("div", { class: "hc-result-icon" }, icon("fa-stethoscope")),
     h("div", {},
-      h("p", { class: "eyebrow", text: "MODEL RESULT" }),
+      h("p", { class: "eyebrow", text: role === "ml_expert" ? "MODEL PREDICTION" : role === "doctor" ? "CLINICAL DECISION SUPPORT" : "ASSESSMENT RESULT" }),
       h("h3", { id: "result-title", tabindex: "-1", text: headline }),
-      h("p", { class: "hc-result-sub", text: result.prediction_label }),
+      h("p", { class: "hc-result-sub", text: "Based on the entered information." }),
       h("div", { class: "hc-chip-row" }, chips)));
 
-  /* --- Explication --- */
+  const interpretation = role === "ml_expert"
+    ? positive
+      ? `The entered values are more similar to those of positive-class patients in the “${categoryLabel}” dataset than to those in the negative class.`
+      : `The entered values are more similar to those of negative-class patients in the “${categoryLabel}” dataset than to those in the positive class.`
+    : role === "doctor"
+      ? positive
+        ? `The entered clinical profile shows findings associated with ${categoryLabel}. Correlate with the patient's presentation and diagnostic work-up.`
+        : `The entered findings do not show the pattern associated with ${categoryLabel}. Correlate with the clinical presentation.`
+      : positive
+        ? `The information entered is similar to patterns sometimes seen with ${categoryLabel}.`
+        : `The information entered did not match a pattern associated with ${categoryLabel}.`;
+  const interpretationContext = role === "ml_expert"
+    ? "The model compares a profile with past examples. It does not know about symptoms, medical history, or tests that are not included in this form."
+    : role === "doctor"
+      ? "This finding is adjunctive and should not be used as a standalone diagnosis."
+      : "This result only uses the information entered here. It cannot replace a conversation with a healthcare professional.";
+
+  /* --- Role-appropriate interpretation --- */
   const explain = h("div", { class: "hc-card" },
     h("h4", {}, icon("fa-lightbulb-o"), "How to read this result"),
-    h("p", {}, positive
-      ? `The entered values are more similar to those of positive-class patients in the “${categoryLabel}” dataset than to those in the negative class. `
-      : `The entered values are more similar to those of negative-class patients in the “${categoryLabel}” dataset than to those in the positive class. `,
+    h("p", {}, `${interpretation} `,
       h("strong", { text: positive
-        ? "This does not mean that the person has the disease."
-        : "This does not mean that the person is healthy or that no disease is present." })),
-    h("p", { text: "The model compares a profile with past examples. It does not know about symptoms, medical history, or tests that are not included in this form." }),
+        ? (role === "doctor" ? "This is not a diagnosis." : "This does not confirm the condition.")
+        : (role === "doctor" ? "This does not rule out the condition." : "This does not rule out a health condition.") })),
+    h("p", { text: interpretationContext }),
     detailed && Number.isFinite(result.positive_score)
       ? h("p", { text: "The score shows which class the model favors. It is not calibrated and is not a probability of disease." })
       : null);
 
-  /* --- Score (docteur / expert) ou points d'attention (clinicien) --- */
+  /* --- Expert score or patient-information review --- */
   let side;
   if (detailed && Number.isFinite(result.positive_score)) {
     const score = result.positive_score * 100;
@@ -1122,22 +1185,33 @@ function renderResult(result, snapshot) {
     afterPaint(() => { fill.style.width = `${Math.max(2, Math.min(100, score))}%`; });
   } else {
     side = h("div", { class: `hc-card${flaggedRange.length || flaggedPrefill.length ? " is-caution" : ""}` },
-      h("h4", {}, icon("fa-search"), "Input checks"),
-      attentionContent(flaggedRange, flaggedPrefill));
+      h("h4", {}, icon(role === "doctor" ? "fa-user-md" : "fa-search"), role === "doctor" ? "Patient information review" : "Information to confirm"),
+      attentionContent(flaggedRange, flaggedPrefill, role));
   }
 
-  /* --- Recommandations --- */
+  /* --- Role-specific next steps --- */
   const recoItems = [];
-  recoItems.push(["fa-user-md", false, role === "clinician"
-    ? "Share this result with the responsible doctor or healthcare professional, who can interpret it alongside the patient's complete record."
-    : "Have a qualified healthcare professional interpret this result in the full clinical context."]);
-  recoItems.push(["fa-pencil-square-o", false, "Check the entered values before interpreting the result. An incorrect or unreviewed value can affect the output."]);
-  recoItems.push(["fa-hand-paper-o", false, "Do not change care based solely on this result. This experimental tool has not been clinically validated."]);
-  recoItems.push(["fa-info-circle", false, positive
-    ? "A positive model result does not confirm a disease."
-    : "A negative model result does not rule out a disease. If there are symptoms or concerns, seek advice from a healthcare professional."]);
+  const roleAction = role === "clinician"
+    ? "Share this result with the responsible doctor for review alongside the patient's complete record."
+    : role === "doctor"
+      ? "Correlate the finding with the patient's history, presenting symptoms, examination, and investigations."
+      : "Compare the selected model with other candidates and assess result stability before drawing conclusions.";
+  recoItems.push([role === "ml_expert" ? "fa-cogs" : "fa-user-md", false, roleAction]);
+  recoItems.push(["fa-pencil-square-o", false, role === "ml_expert"
+    ? "Check the entered values before interpreting the result. An incorrect or unreviewed value can affect the output."
+    : "Verify the entered information and units against the patient record."]);
+  recoItems.push(["fa-hand-paper-o", false, role === "ml_expert"
+    ? "Do not change care based solely on this result. This experimental tool has not been clinically validated."
+    : role === "doctor"
+      ? "Do not make treatment decisions from this result alone; integrate it with a complete clinical assessment."
+      : "Do not make care decisions from this result alone; discuss it with a healthcare professional."]);
+  recoItems.push(["fa-info-circle", false, role === "ml_expert"
+    ? (positive ? "A positive model result does not confirm a disease." : "A negative model result does not rule out a disease.")
+    : role === "doctor"
+      ? (positive ? "A positive finding does not establish a diagnosis." : "A negative finding does not exclude disease.")
+      : (positive ? "This result does not confirm a condition." : "This result does not rule out a condition. If there are symptoms or concerns, talk with a healthcare professional.")]);
   if (flaggedPrefill.length) {
-    recoItems.push(["fa-exclamation-triangle", true, `${flaggedPrefill.length} field${flaggedPrefill.length === 1 ? "" : "s"} still use a typical prefilled value. Confirm that it matches the case being assessed.`]);
+    recoItems.push(["fa-exclamation-triangle", true, `${flaggedPrefill.length} field${flaggedPrefill.length === 1 ? "" : "s"} contain prefilled placeholders. Confirm them against the patient record.`]);
   }
   if (flaggedRange.length) {
     recoItems.push(["fa-exclamation-triangle", true, `${flaggedRange.length} value${flaggedRange.length === 1 ? "" : "s"} fall${flaggedRange.length === 1 ? "s" : ""} outside the observed dataset range; the model may be less reliable for these values.`]);
@@ -1145,20 +1219,20 @@ function renderResult(result, snapshot) {
   if (detailed && performance && levelFor(performance.roc_auc).caution) {
     recoItems.push(["fa-exclamation-triangle", true, "The model showed limited ability to distinguish the two classes for this category during evaluation (ROC-AUC). Interpret this result with extra caution."]);
   }
-  if (role === "ml_expert" && state.leaderboard.length) {
-    const rank = state.leaderboard.findIndex((m) => m.model === result.technical?.model) + 1;
-    if (rank > 1) recoItems.push(["fa-sort-amount-desc", false, `You evaluated the model ranked ${rank} of ${state.leaderboard.length}. Compare it with the top-ranked model to check whether the result is consistent.`]);
-    else if (rank === 1) recoItems.push(["fa-balance-scale", false, "You evaluated the top-ranked model. Compare it with another model to check whether the result is consistent."]);
-  }
+  const recommendationTitle = role === "clinician"
+    ? "Next steps for the care team"
+    : role === "doctor"
+      ? "Clinical review"
+      : "Model analysis checklist";
   const reco = h("div", { class: "hc-card is-reco hc-card-wide" },
-    h("h4", {}, icon("fa-list-ul"), "Recommended next steps"),
+    h("h4", {}, icon("fa-list-ul"), recommendationTitle),
     h("ul", { class: "hc-reco-list" }, recoItems.map(([ico, warn, text], i) =>
       h("li", { class: warn ? "is-warn" : "", style: `animation-delay:${120 + i * 70}ms` }, icon(ico), h("span", { text })))));
 
   const grid = h("div", { class: "hc-result-grid" }, explain, side);
 
-  /* --- Model performance (doctor / expert) --- */
-  const blocks = [grid];
+  /* --- Model performance (ML expert only) --- */
+  const blocks = [head, roleInsightCard(role, result, snapshot, flaggedRange, flaggedPrefill), grid];
   if (detailed && performance) {
     blocks.push(h("div", { class: "hc-card hc-card-wide", style: "margin-top:18px" },
       h("h4", {}, icon("fa-bar-chart"), "Performance of the selected model"),
@@ -1172,7 +1246,7 @@ function renderResult(result, snapshot) {
   blocks.push(h("details", { class: "hc-details" },
     h("summary", {}, icon("fa-list-alt"), "Review entered values"),
     h("div", {}, h("dl", { class: "hc-recap" }, snapshot.map((s) =>
-      h("div", { class: s.outOfRange ? "is-flag" : "" },
+      h("div", { class: detailed && s.outOfRange ? "is-flag" : "" },
         h("dt", { text: s.label }),
         h("dd", { text: s.value + (s.prefilled ? " (prefilled)" : "") })))))));
 
@@ -1182,6 +1256,7 @@ function renderResult(result, snapshot) {
       ["Training observations", fmt(result.technical.training_rows, 0)],
       ["Features", fmt(result.technical.feature_count, 0)],
       ["Model", result.technical.model_label],
+      ["Predicted dataset class", result.prediction_label],
     ];
     if (performance) {
       details.push(
@@ -1216,10 +1291,15 @@ function renderResult(result, snapshot) {
   $("#result-placeholder").hidden = true;
   $("#result-title").focus({ preventScroll: true });
   scrollToElement(resultPanel, "start");
-  announce(`Result available: ${headline}. Experimental result, not a diagnosis.`);
+  announce(`Result available. ${headline} Experimental result, not a diagnosis.`);
 }
 
-function attentionContent(flaggedRange, flaggedPrefill) {
+function attentionContent(flaggedRange, flaggedPrefill, role) {
+  if (role !== "ml_expert") {
+    return h("p", { text: flaggedPrefill.length
+      ? `${flaggedPrefill.length} field${flaggedPrefill.length === 1 ? "" : "s"} still contain prefilled placeholders. Confirm them against the patient record.`
+      : "Confirm the entered information and measurements against the patient record." });
+  }
   if (!flaggedRange.length && !flaggedPrefill.length) {
     return h("p", { text: "All values have been entered or confirmed and fall within the observed dataset range." });
   }
@@ -1235,13 +1315,13 @@ function attentionContent(flaggedRange, flaggedPrefill) {
 
 function summaryText() {
   const { result, snapshot } = state.lastResult;
-  const positive = result.prediction === 1;
   const lines = [
-    `Experimental result — ${result.category_label}`,
-    positive ? "The entered profile is more similar to positive cases in the dataset." : "The entered profile is more similar to negative cases in the dataset.",
-    result.prediction_label,
+    predictionSentence(result, state.role),
+    state.role === "ml_expert"
+      ? "Experimental model output — not a diagnosis."
+      : "Experimental decision-support result — not a diagnosis.",
   ];
-  if (state.role !== "clinician") {
+  if (state.role === "ml_expert") {
     if (Number.isFinite(result.positive_score)) lines.push(`Uncalibrated positive-class score: ${fmtFixed(result.positive_score * 100, 1)}%`);
     if (result.technical?.model_label) lines.push(`Model: ${result.technical.model_label}`);
     if (result.model_performance) lines.push(`Mean F1: ${fmtFixed(result.model_performance.f1, 3)} · ROC-AUC: ${fmtFixed(result.model_performance.roc_auc, 3)}`);

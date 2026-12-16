@@ -401,27 +401,6 @@ input.form-control:focus, select.form-control:focus {
 .form-heading .section-title p:last-child { margin-bottom: 0; color: var(--health-muted); }
 .step-badge { padding: 7px 12px; border-radius: 999px; background: var(--health-green-soft); color: var(--health-green-deep); font-size: .72rem; font-weight: 700; white-space: nowrap; }
 
-/* ---------- Recommandation (docteur) ---------- */
-.recommendation-card {
-  margin: 16px 0;
-  padding: 20px 22px;
-  border: 1px solid var(--health-green-line);
-  border-radius: var(--radius);
-  background: linear-gradient(135deg, #f9fbef, #f1f7dc);
-  box-shadow: var(--shadow-sm);
-}
-.hc-reco-head { display: flex; gap: 14px; align-items: center; }
-.hc-reco-head > .fa {
-  display: grid; place-items: center;
-  width: 46px; height: 46px; flex: none;
-  border-radius: 50%;
-  background: var(--health-green);
-  color: #1c2410;
-  font-size: 1.2rem;
-}
-.hc-reco-head h3 { margin: 0; font-size: 1.25rem; }
-.recommendation-card #recommendation-text { margin: 14px 0 12px; color: var(--health-ink-soft); font-size: .92rem; }
-
 .hc-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
 .hc-metric {
   padding: 14px 16px;
@@ -619,7 +598,15 @@ legend { display: block; width: 100%; margin: 0 0 10px; padding: 0; border: 0; c
 }
 .tone-positive .hc-result-icon { background: #fff1d1; color: #8a5a00; }
 .tone-negative .hc-result-icon { background: #dff0f6; color: var(--health-info); }
-.hc-result-head h3 { margin: 6px 0 6px; font-size: clamp(1.25rem, 2.4vw, 1.7rem); line-height: 1.3; letter-spacing: -.02em; }
+.hc-result-head h3 {
+  max-width: 34ch;
+  margin: 6px 0;
+  color: #183153;
+  font-size: clamp(1.3rem, 2.4vw, 1.8rem);
+  font-weight: 720;
+  line-height: 1.3;
+  letter-spacing: -.02em;
+}
 .hc-result-head h3:focus { outline: none; }
 .hc-result-sub { margin: 0; font-size: .9rem; color: var(--health-ink-soft); }
 .hc-chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
@@ -648,6 +635,30 @@ legend { display: block; width: 100%; margin: 0 0 10px; padding: 0; border: 0; c
 .hc-card-wide { grid-column: 1 / -1; }
 .hc-card.is-reco { border-color: var(--health-green-line); background: #f9fbef; }
 .hc-card.is-caution { border-color: var(--health-warn-line); background: var(--health-warn-soft); }
+
+.hc-role-insight {
+  margin: 0 0 18px;
+  padding: 18px 20px;
+  border: 1px solid #dce7f8;
+  border-left: 4px solid #2861c7;
+  border-radius: 12px;
+  background: #f7faff;
+  animation: hc-fade-up .5s var(--ease) both;
+}
+.hc-role-insight.is-clinician { border-color: #e2ebd5; border-left-color: #648f24; background: #fbfcf7; }
+.hc-role-insight.is-expert { border-color: #dce7f8; border-left-color: #183153; background: #f7faff; }
+.hc-role-insight-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px 12px; }
+.hc-role-insight-heading h4 { margin: 0; color: #183153; font-size: 1.02rem; }
+.hc-role-insight-heading h4 .fa { margin-right: 7px; color: #2861c7; }
+.hc-role-insight.is-clinician .hc-role-insight-heading h4 .fa { color: #648f24; }
+.hc-role-insight-kicker { margin: 0; color: #54709a; font-size: .68rem; font-weight: 750; letter-spacing: .09em; }
+.hc-role-insight.is-clinician .hc-role-insight-kicker { color: #648f24; }
+.hc-role-insight-copy { margin: 9px 0 14px; color: var(--health-ink-soft); font-size: .87rem; line-height: 1.6; }
+.hc-role-insight-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 9px; }
+.hc-role-fact { min-width: 0; padding: 11px 12px; border: 1px solid rgba(24, 49, 83, .08); border-radius: 9px; background: rgba(255, 255, 255, .82); }
+.hc-role-fact > span { display: block; color: var(--health-muted); font-size: .72rem; font-weight: 650; }
+.hc-role-fact > strong { display: block; margin-top: 4px; color: #183153; font-size: .92rem; line-height: 1.35; overflow-wrap: anywhere; }
+.hc-role-fact > small { display: block; margin-top: 4px; color: var(--health-muted); font-size: .72rem; line-height: 1.45; }
 
 .hc-reco-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
 .hc-reco-list li { display: flex; gap: 11px; align-items: flex-start; color: var(--health-ink-soft); font-size: .88rem; line-height: 1.6; animation: hc-fade-up .5s var(--ease) both; }
@@ -781,7 +792,7 @@ legend { display: block; width: 100%; margin: 0 0 10px; padding: 0; border: 0; c
 
 /* ---------- Impression du résultat ---------- */
 @media print {
-  header.top-strip, .navbar, .hero-banner, .notice, .form-panel, .benchmark-panel, .recommendation-card,
+  header.top-strip, .navbar, .hero-banner, .notice, .form-panel, .benchmark-panel,
   .hc-result-actions, .app-footer, .hc-computing, #login-view, .hc-skip-link { display: none !important; }
   body { background: #fff; }
   .result-panel { border: 1px solid #999; box-shadow: none; }
@@ -912,12 +923,10 @@ body { background: var(--health-bg); }
 .hc-workspace-grid .form-panel,
 .hc-workspace-grid .benchmark-panel,
 .hc-workspace-grid .result-panel,
-.hc-workspace-grid .recommendation-card,
 .hc-workspace-grid .hc-computing { margin: 0; }
 .hc-workspace-grid .form-panel,
 .hc-workspace-grid .benchmark-panel,
-.hc-workspace-grid .result-panel,
-.hc-workspace-grid .recommendation-card {
+.hc-workspace-grid .result-panel {
   padding: clamp(18px, 2.2vw, 28px);
   border: 1px solid var(--health-border);
   border-radius: var(--radius);
@@ -958,11 +967,6 @@ input.form-control:focus, select.form-control:focus {
 .hc-stepper-item.is-current::before { background: var(--hc-blue); }
 .hc-progress-track span { background: linear-gradient(90deg, #6e9df1, var(--hc-blue)); }
 
-.hc-workspace-grid .recommendation-card {
-  border-color: #dbe7f8;
-  background: linear-gradient(135deg, #f8fbff, #edf4ff);
-}
-.hc-reco-head > .fa { background: var(--hc-blue); color: #fff; }
 .hc-metrics { grid-template-columns: 1fr; }
 .hc-metric { border-radius: 10px; }
 .hc-metric-bar span { background: linear-gradient(90deg, #73a1f2, var(--hc-blue)); }
@@ -1023,14 +1027,15 @@ input.form-control:focus, select.form-control:focus {
 }
 @media (max-width: 560px) {
   .hc-workspace-grid .fields-grid { grid-template-columns: minmax(0, 1fr); }
+  .hc-role-insight-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hc-role-fact:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .hero-banner .item { min-height: 270px; }
   .hero-banner .caption { padding: 24px 0; }
   .session-nav { width: 100%; justify-content: space-between; gap: 6px; }
   .hc-nav-link { padding: 8px; font-size: .8rem; }
   .hc-workspace-grid .form-panel,
   .hc-workspace-grid .benchmark-panel,
-  .hc-workspace-grid .result-panel,
-  .hc-workspace-grid .recommendation-card { padding: 18px; }
+  .hc-workspace-grid .result-panel { padding: 18px; }
   .hc-result-placeholder { min-height: 230px; }
 }
 

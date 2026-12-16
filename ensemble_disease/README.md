@@ -70,22 +70,24 @@ $env:ML_EXPERT_PASSWORD = "<secret>"
 uvicorn ensemble_disease.api:app --host 127.0.0.1 --port 8000
 ```
 
-Open `http://127.0.0.1:8000`. The clinician view provides a guided form; the doctor view shows the selected
-model and its cross-validation metrics. Doctor and clinician accounts use a
-fixed recommendation per category, recorded from the notebook's 5-fold
-evaluation of the exact datasets used by the app. They do not run a benchmark
-when opening a category. The ML-expert view compares all 15 notebook models and
-allows manual selection; its live benchmark may take several minutes and is
-cached for the server process.
+Open `http://127.0.0.1:8000`. The clinician view provides a guided form and a
+plain-language result; the doctor view presents a clinical interpretation and
+patient-information review. Neither clinical role sees model details, scores,
+or machine-learning metrics. The server selects a fixed recommendation for
+these roles internally. The ML-expert view compares all 15 notebook models,
+shows their validation metrics, and allows manual selection; its live benchmark
+may take several minutes and is cached for the server process.
 The JSON API uses bearer tokens returned by `POST /api/login` and offers
-`GET /api/categories`, `GET /api/categories/{category}/schema`, and
-`GET /api/categories/{category}/benchmark`, plus `POST /api/predict`. Tokens are held in server memory and expire after eight
-hours. Configure TLS, managed identity/SSO, secure secret storage, and a
-privacy/compliance review before any deployment beyond a trusted local demo.
+`GET /api/categories` and `GET /api/categories/{category}/schema` for all roles.
+`GET /api/categories/{category}/benchmark` is restricted to ML experts; all
+roles can submit predictions with `POST /api/predict`. Tokens are held in
+server memory and expire after eight hours. Configure TLS, managed identity/SSO,
+secure secret storage, and a privacy/compliance review before any deployment
+beyond a trusted local demo.
 The login page's “Remember me” option saves only the username locally; bearer
 tokens remain in tab-scoped session storage and server session handling is unchanged.
-The selected model is trained on the configured local dataset and cached in
-process memory; the benchmark does not establish clinical validity.
+Predictions are computed server-side using the configured local data. Model
+comparison does not establish clinical validity.
 
 The dashboard uses the user-provided Tooplate Health Template 2098 base. Its
 original template credit is retained in the interface. The login page uses a

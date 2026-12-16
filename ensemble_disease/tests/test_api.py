@@ -36,6 +36,7 @@ def test_api_requires_login_and_rejects_incorrect_password(client):
 def test_web_interface_and_assets_are_served(client):
     page = client.get("/").text
     assert '<html lang="en">' in page
+    assert "doctor-recommendation" not in page
     assert "Welcome Back" in page
     assert "Remember me" in page
     assert "forgot-password-link" in page
@@ -71,7 +72,7 @@ def test_expert_receives_full_model_list_and_other_roles_do_not(client, monkeypa
     ("username", "password"),
     [("doctor", "doctor-secret"), ("clinician", "clinician-secret")],
 )
-def test_standard_role_benchmark_returns_configured_recommendation(
+def test_standard_roles_cannot_access_model_benchmark(
     client,
     username,
     password,
@@ -80,12 +81,11 @@ def test_standard_role_benchmark_returns_configured_recommendation(
 
     response = client.get("/api/categories/heart/benchmark", headers=headers)
 
-    assert response.status_code == 200
-    assert response.json()["recommended_model"] == inference.FIXED_RECOMMENDATIONS["heart"]
-    assert "models" not in response.json()
+    assert response.status_code == 403
+    assert response.json()["detail"] == "Model evaluation data is available only to the ML expert role."
 
 
-def test_benchmark_endpoint_uses_fixed_recommendation_except_for_expert(client, monkeypatch):
+def test_benchmark_endpoint_is_reserved_for_ml_experts(client, monkeypatch):
     recommendation = {"model": "CatBoost", "f1": 0.81, "roc_auc": 0.86, "cv_folds": 5}
     leaderboard = [recommendation, {"model": "Random_Forest", "f1": 0.75}]
     benchmark_calls = []
@@ -109,16 +109,12 @@ def test_benchmark_endpoint_uses_fixed_recommendation_except_for_expert(client, 
     clinician_result = client.get("/api/categories/liver/benchmark", headers=clinician)
     expert_result = client.get("/api/categories/liver/benchmark", headers=expert)
 
-    assert doctor_result.status_code == 200
-    assert doctor_result.json()["recommended_model"] == recommendation
-    assert "models" not in doctor_result.json()
-    assert clinician_result.status_code == 200
-    assert clinician_result.json()["recommended_model"] == recommendation
-    assert "models" not in clinician_result.json()
+    assert doctor_result.status_code == 403
+    assert clinician_result.status_code == 403
     assert expert_result.status_code == 200
     assert expert_result.json()["models"] == leaderboard
     assert benchmark_calls == ["liver"]
-    assert recommendation_calls == ["liver", "liver"]
+    assert recommendation_calls == []
 
 
 def test_expert_chooses_model_and_other_roles_use_fixed_recommendation(client, monkeypatch):
@@ -180,6 +176,7 @@ def test_expert_chooses_model_and_other_roles_use_fixed_recommendation(client, m
     assert expert_result.status_code == 200
     assert expert_result.json()["technical"]["model"] == "Random_Forest"
     assert expert_result.json()["selection_method"] == "expert"
+    assert expert_result.json()["model_performance"]["f1"] == 0.75
 
     missing_model_result = client.post(
         "/api/predict",
@@ -202,11 +199,16 @@ def test_expert_chooses_model_and_other_roles_use_fixed_recommendation(client, m
         json={"category": "liver", "values": {}},
     )
     assert doctor_result.status_code == 200
-    assert doctor_result.json()["technical"]["model"] == "CatBoost"
-    assert doctor_result.json()["model_performance"]["f1"] == 0.81
     assert simple_result.status_code == 200
-    assert "technical" not in simple_result.json()
-    assert "positive_score" not in simple_result.json()
+    for standard_result in (doctor_result, simple_result):
+        assert not {
+            "technical",
+            "positive_score",
+            "prediction_label",
+            "model_performance",
+            "selection_method",
+        } & standard_result.json().keys()
+        assert "model" not in standard_result.json()["disclaimer"].lower()
     assert selected_models == ["Random_Forest", "CatBoost", "CatBoost"]
     assert benchmark_calls == ["liver", "liver"]
     assert recommendation_calls == ["liver", "liver"]

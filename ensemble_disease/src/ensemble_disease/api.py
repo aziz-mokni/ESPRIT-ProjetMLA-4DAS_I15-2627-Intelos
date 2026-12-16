@@ -167,22 +167,10 @@ def category_benchmark(
     role: str = Depends(current_role),
 ) -> dict[str, Any]:
     if role != "ml_expert":
-        try:
-            recommendation = inference.recommended_model(category)
-        except ValueError as exc:
-            raise HTTPException(status_code=404, detail=str(exc)) from exc
-        except RuntimeError as exc:
-            logger.error("Fixed recommendation missing for category %s: %s", category, exc)
-            raise HTTPException(
-                status_code=503,
-                detail="The fixed recommendation for this category is not configured.",
-            ) from exc
-        return {
-            "category": category,
-            "selection_metric": "f1",
-            "cv_folds": inference.CV_FOLDS,
-            "recommended_model": recommendation,
-        }
+        raise HTTPException(
+            status_code=403,
+            detail="Model evaluation data is available only to the ML expert role.",
+        )
 
     try:
         leaderboard = inference.benchmark_models(category)
@@ -258,11 +246,14 @@ def create_prediction(
             detail="The required dataset is unavailable on the server.",
         ) from exc
 
-    result["model_performance"] = selected_metrics
-    result["selection_method"] = "expert" if role == "ml_expert" else "automatic_f1"
-    if role == "clinician":
-        result.pop("technical")
-        result.pop("positive_score")
-        result.pop("model_performance")
-        result.pop("selection_method")
+    if role == "ml_expert":
+        result["model_performance"] = selected_metrics
+        result["selection_method"] = "expert"
+    else:
+        for field in ("technical", "positive_score", "prediction_label"):
+            result.pop(field, None)
+        result["disclaimer"] = (
+            "Experimental clinical decision-support result; not clinically validated and not a diagnosis. "
+            "It does not replace assessment by a healthcare professional."
+        )
     return result

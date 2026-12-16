@@ -275,7 +275,7 @@
               </button>
               <button id="predict-button" class="section-btn btn btn-default primary-button" type="submit" disabled>
                 <span class="hc-spinner" aria-hidden="true"></span>
-                <span id="predict-button-label">Preparing models…</span>
+                <span id="predict-button-label">Preparing assessment…</span>
                 <i class="fa fa-angle-right hc-arrow" aria-hidden="true"></i>
               </button>
             </div>
@@ -283,21 +283,7 @@
         </section>
           </div>
 
-          <aside class="hc-workspace-summary" aria-label="Model recommendation and result">
-        <!-- Doctor: fixed recommendation -->
-        <section id="doctor-recommendation" class="recommendation-card hc-reveal" hidden aria-labelledby="recommendation-title">
-          <div class="hc-reco-head">
-            <i class="fa fa-line-chart" aria-hidden="true"></i>
-            <div>
-              <p class="eyebrow">FIXED MODEL RECOMMENDATION</p>
-              <h3 id="recommendation-title">Recommended model for this category</h3>
-            </div>
-          </div>
-          <div id="recommendation-body" aria-live="polite">
-            <p id="recommendation-text"></p>
-            <div id="recommendation-metrics" class="hc-metrics"></div>
-          </div>
-        </section>
+          <aside class="hc-workspace-summary" aria-label="Assessment information and result">
 
         <!-- ML expert: ranking -->
         <section id="benchmark-panel" class="benchmark-panel hc-reveal" hidden aria-labelledby="benchmark-title">
