@@ -47,7 +47,7 @@ D15 and the original six-class D16 need multiclass metrics (planned); the binary
 configs/config.yaml     seed, CV settings
 src/ensemble_disease/   cart.py (CART from scratch), data.py, eda.py, models.py, protocol.py, config.py, toy_data.py
 tests/                  unit tests (CART vs course annexes and scikit-learn)
-notebooks/              02_eda.ipynb, 03_models_protocol.ipynb ; annex/A1_cart_from_scratch.ipynb (theory annex)
+notebooks/              00_complete_pipeline_XAI_rempli (2).ipynb  ← main notebook (full TDSP pipeline + XAI)
 results/                outputs (figures, tables)
 ```
 
