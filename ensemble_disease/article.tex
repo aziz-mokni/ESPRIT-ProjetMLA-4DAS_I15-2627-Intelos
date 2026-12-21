@@ -20,6 +20,8 @@
 \usepackage{subcaption}
 \usepackage{algorithm}
 \usepackage{algpseudocode}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, fit, backgrounds}
 \usepackage{setspace}
 \usepackage{fancyhdr}
 \usepackage{abstract}
@@ -250,6 +252,56 @@ F1 and AUC computation.
 
 Figure~\ref{fig:pipeline} illustrates the full pipeline. The key extensions over
 Mahajan et al. are described below.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    node distance = 0.55cm and 0.3cm,
+    box/.style = {
+        rectangle, rounded corners=4pt, draw=black, thick,
+        minimum width=2.1cm, minimum height=0.9cm,
+        text centered, font=\small\bfseries, fill=#1
+    },
+    arrow/.style = {-{Stealth[length=6pt]}, thick},
+    label/.style = {font=\scriptsize, text=gray}
+]
+
+%% ── Row 1: main pipeline boxes ──────────────────────────────────────────────
+\node[box=blue!15]   (raw)    {Raw Data\\(16 datasets)};
+\node[box=orange!25, right=of raw]  (imp)    {Ensemble\\Imputer};
+\node[box=green!20,  right=of imp]  (smote)  {SMOTE\\(intra-fold)};
+\node[box=purple!20, right=of smote](cv)     {15 Models\\5-fold CV};
+\node[box=red!15,    right=of cv]   (xai)    {XAI +\\Fairness};
+\node[box=teal!25,   right=of xai]  (deploy) {Deployment\\Stack};
+
+%% ── Arrows between main boxes ───────────────────────────────────────────────
+\draw[arrow] (raw)    -- (imp);
+\draw[arrow] (imp)    -- (smote);
+\draw[arrow] (smote)  -- (cv);
+\draw[arrow] (cv)     -- (xai);
+\draw[arrow] (xai)    -- (deploy);
+
+%% ── Sub-labels below each box ───────────────────────────────────────────────
+\node[label, below=0.15cm of raw]    {Kaggle / UCI};
+\node[label, below=0.15cm of imp]    {KNN+RF+GB+MLP\\CoV consensus};
+\node[label, below=0.15cm of smote]  {Leak-free\\per fold};
+\node[label, below=0.15cm of cv]     {Bag · Boost\\Stack};
+\node[label, below=0.15cm of xai]    {SHAP · LIME\\DI · Recourse};
+\node[label, below=0.15cm of deploy] {FastAPI · Docker\\Prefect · MLflow};
+
+%% ── Background band ─────────────────────────────────────────────────────────
+\begin{scope}[on background layer]
+  \node[fill=gray!8, rounded corners=6pt, inner sep=8pt,
+        fit=(raw)(deploy)] {};
+\end{scope}
+
+\end{tikzpicture}
+\caption{Extended clinical pipeline. Grey boxes represent the six stages:
+raw data ingestion, consensus-based imputation (EnsembleImputer), intra-fold
+SMOTE, 15-model cross-validation, XAI and fairness auditing, and reproducible
+deployment. Extensions over Mahajan et al.\ (2024) are stages 1--2 and 4--6.}
+\label{fig:pipeline}
+\end{figure}
 
 \subsubsection{EnsembleImputer}
 
