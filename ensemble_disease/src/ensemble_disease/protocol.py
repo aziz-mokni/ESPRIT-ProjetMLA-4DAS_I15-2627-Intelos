@@ -44,16 +44,36 @@ def _fold(estimator, Xp, yp, tr, te, fold_id, n_splits):
     fit_s = time.time() - t0
     y_te = yp.iloc[te]
     pred = pipe.predict(Xp.iloc[te])
-    proba = pipe.predict_proba(Xp.iloc[te])[:, 1]
-    tn, fp, fn, tp = confusion_matrix(y_te, pred, labels=[0, 1]).ravel()
+    n_classes = y_te.nunique()
+    is_binary = (n_classes == 2)
+    avg = "binary" if is_binary else "weighted"
+
+    if is_binary:
+        proba = pipe.predict_proba(Xp.iloc[te])[:, 1]
+        try:
+            cm = confusion_matrix(y_te, pred, labels=[0, 1]).ravel()
+            tn, fp, fn, tp = cm
+        except ValueError:
+            tn = fp = fn = tp = 0
+        roc_auc = roc_auc_score(y_te, proba) if n_classes == 2 else np.nan
+        auprc    = average_precision_score(y_te, proba) if n_classes == 2 else np.nan
+    else:
+        proba_all = pipe.predict_proba(Xp.iloc[te])
+        try:
+            roc_auc = roc_auc_score(y_te, proba_all,
+                                    multi_class="ovr", average="weighted")
+        except Exception:
+            roc_auc = np.nan
+        auprc = np.nan
+        tn = fp = fn = tp = 0
+
     return dict(
         repeat=fold_id // n_splits, fold=fold_id % n_splits, n_train=len(tr), n_test=len(te),
         accuracy=accuracy_score(y_te, pred),
-        precision=precision_score(y_te, pred, zero_division=0),
-        recall=recall_score(y_te, pred, zero_division=0),
-        f1=f1_score(y_te, pred, zero_division=0),
-        roc_auc=roc_auc_score(y_te, proba) if y_te.nunique() == 2 else np.nan,
-        auprc=average_precision_score(y_te, proba) if y_te.nunique() == 2 else np.nan,
+        precision=precision_score(y_te, pred, average=avg, zero_division=0),
+        recall=recall_score(y_te, pred, average=avg, zero_division=0),
+        f1=f1_score(y_te, pred, average=avg, zero_division=0),
+        roc_auc=roc_auc, auprc=auprc,
         tn=tn, fp=fp, fn=fn, tp=tp, fit_seconds=fit_s)
 
 

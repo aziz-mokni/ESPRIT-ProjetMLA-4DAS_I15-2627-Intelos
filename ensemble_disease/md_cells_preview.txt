@@ -1,0 +1,766 @@
+=== MD CELL 0 (cell_idx=0, id=title-00) ===
+# — Complete ML Pipeline + XAI for Disease Prediction
+### TDSP-Aligned | Ensemble Imputation (KNN + ANN + RF + GB) | 15 Models | Statistical Tests | Global & Local XAI
+
+**Reference**: Mahajan et al. (2024), *Health & Technology* — "A comparative evaluation of machine learning ensemble approaches for disease prediction"
+
+---
+## TDSP Structure
+
+| Phase | Objective | Sections |
+|---|---|---|
+| **Phas
+
+=== MD CELL 1 (cell_idx=1, id=phase1-header) ===
+---
+# PHASE 1 — Business Understanding <a id='s1'></a>
+
+> **TDSP Phase 1 objective**: Clearly define *why* this project exists before touching any data.
+> This phase sets the scientific and ethical contract: what problem are we solving, how will we
+> measure success, who are the stakeholders, and what constraints must we respect.
+
+---
+
+
+=== MD CELL 2 (cell_idx=2, id=s11-context) ===
+## Section 1.1 — Contexte du Projet
+
+Ce projet s’inscrit dans le cadre d’une **extension clinique** de l’article de Mahajan et al. (2024) — *“A comparative evaluation of machine learning ensemble approaches for disease prediction”* — publié dans *Health & Technology*.
+
+L’article benchmarke **15 variantes ensemble** sur **les mêmes 16 datasets** (Kaggle + UCI) avec 6 métriques : accuracy, precision
+
+=== MD CELL 3 (cell_idx=3, id=s12-kpis) ===
+## Section 1.2 — Business Objectives (BOs) & Data Science Objectives (DSOs)
+
+---
+
+### BO1 — Améliorer le Diagnostic Précoce des Maladies
+
+**Problème** : Les maladies chroniques (cardiaques, diabète, rénales, hépatiques, cutanées) sont souvent diagnostiquées tardivement, augmentant la mortalité et les coûts de traitement.
+
+**Objectif** : Identifier le modèle de prédiction le plus performant pour ch
+
+=== MD CELL 4 (cell_idx=4, id=s13-stakeholders) ===
+## Section 1.3 — Parties Prenantes (Stakeholders)
+
+| Partie Prenante | Besoin |
+|---|---|
+| **Cliniciens / Médecins** | Prédictions interprétables pour assister le diagnostic |
+| **Patients** | Comprendre leur risque et recevoir des recommandations actionnables |
+| **Hôpitaux / DSI** | Choisir le bon modèle à déployer par type de maladie |
+| **Régulateurs (RGPD / AI Act)** | Auditabilité, équité, 
+
+=== MD CELL 5 (cell_idx=5, id=s14-ethics) ===
+## Section 1.4 — Risques Identifiés
+
+| Risque | Impact | Mitigation |
+|---|---|---|
+| Modèle performant mais biaisé démographiquement | Critique — patients sous-diagnostiqués | Audit d’équité systématique (BO3) |
+| Faux négatifs sur maladies graves | Vital — patient renvoyé sans traitement | Optimisation du Recall en priorité sur Precision |
+| F1 plus bas que l’article sur certains datasets | Prot
+
+=== MD CELL 6 (cell_idx=6, id=phase2-header) ===
+---
+# PHASE 2 — Data Acquisition & Understanding <a id='s2'></a>
+
+> **TDSP Phase 2 objective**: Acquire all data sources, perform exploratory data analysis (EDA),
+> assess data quality (missing values, outliers, class imbalance), and produce a data quality
+> report before any modelling begins.
+
+---
+
+
+=== MD CELL 7 (cell_idx=7, id=s20-setup) ===
+## Section 2.0 — Environment Setup & Imports <a id='s20'></a>
+
+> **TDSP role**: Prepare the technical environment. All dependencies are pinned to ensure
+> reproducibility. The cell below installs optional packages (SHAP, LIME, CatBoost, etc.)
+> that may not be present in the base environment.
+
+
+=== MD CELL 8 (cell_idx=9, id=s20-papermill-note) ===
+> **Papermill parameters** (cell below): these variables can be overridden at runtime by
+> `papermill` or `run_pipeline.py` to execute the notebook non-interactively on any dataset.
+
+
+=== MD CELL 9 (cell_idx=12, id=interp-imports) ===
+**Interpretation** — The imports cell loads successfully when you see:
+- `XGBoost OK`, `LightGBM OK`, `CatBoost OK` — all gradient-boosting libraries are available.
+- `Core imports OK` — NumPy, Pandas, scikit-learn, SHAP and LIME are ready.
+
+If any library is missing, the boolean flags (`HAS_XGB`, `HAS_LGBM`, `HAS_CAT`) disable
+the corresponding model automatically without crashing the notebook.
+
+
+=== MD CELL 10 (cell_idx=13, id=s21-registry) ===
+## Section 2.1 — Dataset Registry <a id='s21'></a>
+
+Sixteen public datasets are registered below, covering five disease categories from the article
+by Mahajan et al. (2024):
+
+| Category | Datasets | Key challenge |
+|---|---|---|
+| Heart Disease | D1 – D4 | Multi-source features; moderate imbalance |
+| Liver Disease | D5 – D7 | High imbalance (D6: 71 % positive); encoding issues (D7) |
+| Diabetes |
+
+=== MD CELL 11 (cell_idx=15, id=interp-loading) ===
+**Interpretation** — The loading cell prints a success/warning line for each dataset.
+- `Loaded` lines confirm the CSV was read and the target column was binarised correctly.
+- `SKIPPED` lines (usually D7) indicate an encoding or file issue — these datasets are excluded
+  from the processed dictionary but do not stop execution.
+- The final `datasets` dictionary is the single source of truth for al
+
+=== MD CELL 12 (cell_idx=16, id=s22-summary) ===
+## Section 2.2 — Dataset Summary Table <a id='s22'></a>
+
+The table below gives a one-row overview of each loaded dataset: number of samples (N),
+number of features, positive class rate, percentage of missing values, and an imbalance flag
+(raised when the minority class is below 35 % or above 65 %).
+
+
+=== MD CELL 13 (cell_idx=18, id=interp-summary) ===
+**Interprétation des résultats obtenus — tableau récapitulatif**
+
+- **16/16 datasets chargés**, de 90 patients (D14 Kidney Stone) à 10 015 (D15 HAM10000), de 4 à 34 features.
+- **10 datasets sur 16 sont signalés déséquilibrés** → F1, Recall et AUPRC sont plus fiables que l'accuracy pour ces datasets.
+- ⚠️ **Anomalie de chargement : 5 datasets ont 0,0 % de positifs** (D7 LiverCancer, D8 EarlyDiabet
+
+=== MD CELL 14 (cell_idx=19, id=s23-class-dist) ===
+## Section 2.3 — Class Distribution <a id='s23'></a>
+
+Bar charts showing healthy (class 0) vs. disease (class 1) counts for the first five datasets.
+A balanced dataset has roughly equal bars; a skewed chart signals imbalance requiring correction.
+
+
+=== MD CELL 15 (cell_idx=21, id=interp-class-dist) ===
+**Interprétation des résultats obtenus — distribution des classes**
+
+- Les datasets réellement déséquilibrés et correctement chargés sont **D2 (18,2 %)**, **D6 ILPD (28,6 %)**, **D16 (30,6 %)**, **D4 (32,1 %)** et **D9 (34,9 %)** : ce sont eux qui bénéficient le plus de SMOTE.
+- D1, D3, D5, D11, D13 et D14 sont proches de l'équilibre (51–63 %) : SMOTE y change peu de choses, ce qui est attendu.
+- 
+
+=== MD CELL 16 (cell_idx=22, id=s24-missing) ===
+## Section 2.4 — Missing Values Analysis <a id='s24'></a>
+
+Horizontal bar charts showing the fraction of missing values per column, for each dataset.
+Columns with no missing values are reported as "No missing values".
+
+
+=== MD CELL 17 (cell_idx=24, id=interp-missing) ===
+**Interprétation des résultats obtenus — valeurs manquantes**
+
+- **D7 LiverCancer (33,3 %)** est le dataset le plus incomplet, suivi de **D12 CKD (10,5 %)** : ce sont les cibles naturelles de l'EnsembleImputer (taux modéré, < 50 %, donc aucune colonne entière supprimée).
+- Les autres datasets ont moins de 0,3 % de cellules vides.
+- **D9 Pima affiche 0,0 %** au niveau pandas : ses valeurs manquante
+
+=== MD CELL 18 (cell_idx=25, id=s25-corr) ===
+## Section 2.5 — Correlation Analysis <a id='s25'></a>
+
+A lower-triangle correlation heatmap of the primary dataset's numeric features and the target.
+Red = positive correlation, blue = negative correlation, white ≈ 0.
+
+
+=== MD CELL 19 (cell_idx=27, id=interp-corr) ===
+**Interprétation des résultats obtenus — corrélations (D9 Pima)**
+
+| Variable | Corrélation avec le diabète |
+|---|---|
+| Glucose | **0,467** |
+| BMI | 0,293 |
+| Age | 0,238 |
+| Pregnancies | 0,222 |
+| Pedigree | 0,174 |
+| Insulin | 0,131 |
+| SkinThickness | 0,075 |
+| BloodPressure | 0,065 |
+
+- **Glucose est de loin le prédicteur le plus fort** (r = 0,47), suivi de BMI et Age : c'est cohérent avec
+
+=== MD CELL 20 (cell_idx=28, id=s26-stats) ===
+## Section 2.6 — Descriptive Statistics <a id='s26'></a>
+
+Standard statistical summary (count, mean, std, min, 25th pct, median, 75th pct, max)
+for the primary dataset and one additional dataset for comparison.
+
+
+=== MD CELL 21 (cell_idx=30, id=interp-stats) ===
+**Interprétation des résultats obtenus — statistiques descriptives**
+
+- **D9 Pima** : le minimum vaut **0** pour Glucose, BloodPressure, SkinThickness, Insulin et BMI — valeurs biologiquement impossibles.
+- Pour **SkinThickness et Insulin, même le 25ᵉ percentile vaut 0** : au moins un quart des patients ont une valeur manquante sur ces deux colonnes.
+- Insulin est très dispersée (moyenne 79,8 ; éc
+
+=== MD CELL 22 (cell_idx=31, id=s27-imputer) ===
+## Section 2.7 — Missing & Outlier Treatment: EnsembleImputer <a id='s27'></a>
+
+> **TDSP Data Quality Report** — This section is a core contribution of the project.
+> Standard pipelines use a single imputer (mean, median, or KNN). Here, **four ML models**
+> (KNN, Artificial Neural Network, Random Forest, Gradient Boosting) independently predict
+> each missing or outlier value. The final imputed va
+
+=== MD CELL 23 (cell_idx=33, id=interp-imputer) ===
+**Interprétation des résultats obtenus — EnsembleImputer (D9 Pima)**
+
+| Colonne | Traitées | Consensus (ML) | Repli (médiane) |
+|---|---|---|---|
+| BloodPressure | 45 | 36 | 9 |
+| Insulin | 34 | 3 | 31 |
+| Pedigree | 29 | 4 | 25 |
+| BMI | 19 | 11 | 8 |
+| Age | 9 | 4 | 5 |
+| Glucose | 5 | 5 | 0 |
+| Pregnancies | 4 | 2 | 2 |
+| SkinThickness | 1 | 0 | 1 |
+| **Total** | **146** | **65 (44,5 %)** | **8
+
+=== MD CELL 24 (cell_idx=34, id=phase3-header) ===
+---
+# PHASE 3 — Modeling <a id='s3'></a>
+
+> **TDSP Phase 3 objective**: Transform the clean data into features suitable for machine
+> learning, train and evaluate 15 ensemble models using rigorous cross-validation, perform
+> statistical significance tests, and explain model decisions using three complementary
+> XAI techniques.
+
+---
+
+
+=== MD CELL 25 (cell_idx=35, id=s31-preprocess) ===
+## Section 3.1 — Preprocessing & Class Balancing (SMOTE) <a id='s31'></a>
+
+### Pipeline
+
+1. **Column selection**: drop columns with > 50 % missing values (too sparse to impute reliably).
+2. **EnsembleImputer** (Section 2.7): KNN + ANN + RF + GB consensus imputation.
+3. **Categorical encoding**: LabelEncoder for string columns.
+4. **SimpleImputer (median)**: safety net for any residual NaN after th
+
+=== MD CELL 26 (cell_idx=38, id=interp-smote) ===
+**Interprétation des résultats obtenus — SMOTE avant / après**
+
+- Après SMOTE, chaque fold d'entraînement est équilibré à 50 / 50 ; les jeux de validation et de test **ne sont jamais rééchantillonnés** et gardent la prévalence réelle.
+- L'effet est visible sur les datasets déséquilibrés (D2, D4) ; sur les datasets proches de 50 % (D1, D3, D5), SMOTE ne change presque rien — c'est le comportement a
+
+=== MD CELL 27 (cell_idx=39, id=s32-split) ===
+## Section 3.2 — Train / Validation / Test Split (60 / 20 / 20) <a id='s32'></a>
+
+### Strategy
+
+| Split | Size | Purpose |
+|---|---|---|
+| **Train (60 %)** | Fit model weights + SMOTE applied here | Model learning |
+| **Validation (20 %)** | Hyperparameter tuning & early stopping | Model selection |
+| **Test (20 %, held-out)** | Final unbiased evaluation — touched *once* | Generalisation estimate 
+
+=== MD CELL 28 (cell_idx=41, id=interp-split-data) ===
+**Interprétation des résultats obtenus — découpage 60 / 20 / 20 (D9)**
+
+| Jeu | Patients | % positifs |
+|---|---|---|
+| Train (original) | 460 | 34,8 % |
+| Train (après SMOTE) | 600 | 50,0 % |
+| Validation | 154 | 35,1 % |
+| Test (isolé) | 154 | 35,1 % |
+
+- SMOTE a créé **140 patients diabétiques synthétiques** (160 → 300 positifs) pour équilibrer l'entraînement.
+- Validation et test conservent la
+
+=== MD CELL 29 (cell_idx=42, id=s33-models) ===
+## Section 3.3 — Model Definitions: 15 Ensemble Variants <a id='s33'></a>
+
+The 15 models mirror the benchmark in Mahajan et al. (2024), organised in three families:
+
+| Family | Models | Key property |
+|---|---|---|
+| **Bagging (6)** | Classical Bagging, Decision Tree, Random Forest, Extra Trees, Dagging, Random Subspace | Reduce variance by training on random subsets |
+| **Boosting (6)** | Classic
+
+=== MD CELL 30 (cell_idx=44, id=interp-models) ===
+**Interprétation des résultats obtenus — registre des modèles**
+
+- Les **15 variantes** de Mahajan et al. (2024) sont bien définies : 6 Bagging (Classical Bagging, Decision Tree, Random Forest, Extra Trees, Dagging, Random Subspace), 6 Boosting (Classical Boosting, AdaBoost, CatBoost, XGBoost, LightGBM, LogitBoost) et 3 Stacking (Classical, Two-Level, Multi-Level).
+- XGBoost, LightGBM et CatBoost 
+
+=== MD CELL 31 (cell_idx=45, id=s34-eval) ===
+## Section 3.4 — Evaluation Pipeline (CV + SMOTE + MLflow) <a id='s34'></a>
+
+**Protocol**: 5-fold Stratified K-Fold cross-validation. SMOTE is applied to each training fold
+independently. Metrics computed per fold then averaged:
+
+| Metric | Why used |
+|---|---|
+| **Accuracy** | Baseline comparison with Mahajan et al. (2024) |
+| **F1-score** | Primary KPI — harmonic mean of Precision and Recall; ro
+
+=== MD CELL 32 (cell_idx=48, id=interp-eval-log) ===
+**Interprétation des résultats obtenus — évaluation D9 (CV 5-fold + SMOTE)**
+
+- Les 15 modèles ont été évalués et **enregistrés dans MLflow** (expérience `ensemble_disease`).
+- Les F1 vont de **0,559 (Decision Tree)** à **0,692 (CatBoost)** ; les AUC de **0,655** à **0,828 (Dagging)**.
+- **Aucun modèle n'atteint le KPI F1 ≥ 0,80** sur D9. En revanche, plusieurs modèles dépassent AUC ≥ 0,80 : ils c
+
+=== MD CELL 33 (cell_idx=50, id=interp-d9-results) ===
+**Interprétation des résultats obtenus — tableau des résultats D9**
+
+| Rang | Modèle | Accuracy | Recall | F1 | AUC | AUPRC |
+|---|---|---|---|---|---|---|
+| 1 | **CatBoost** | 0,766 | **0,754** | **0,692** | 0,822 | 0,677 |
+| 2 | Classical Boosting | 0,751 | 0,713 | 0,666 | 0,815 | 0,681 |
+| 3 | Dagging | 0,747 | 0,705 | 0,663 | **0,828** | **0,717** |
+| 4 | AdaBoost | 0,738 | 0,720 | 0,658 | 0,8
+
+=== MD CELL 34 (cell_idx=52, id=interp-barcharts) ===
+**Interprétation des résultats obtenus — graphiques F1 et AUC (D9)**
+
+- **Aucune barre de F1 ne dépasse la ligne KPI de 0,80** : BO1 n'est pas atteint sur D9.
+- L'écart entre AUC (≈ 0,80–0,83) et F1 (≈ 0,62–0,69) montre que le **seuil de décision** est le levier principal : abaisser le seuil (par ex. 0,35–0,40) augmenterait le Recall et probablement le F1. C'est une piste d'amélioration simple et 
+
+=== MD CELL 35 (cell_idx=53, id=s34b-holdout) ===
+### 3.4b — Held-out Test Evaluation (60/20/20 Final Check)
+
+After selecting the best models from cross-validation, we validate them on the held-out
+20 % test set that was locked away since Section 3.2. This is the final, unbiased estimate
+of real-world performance.
+
+
+=== MD CELL 36 (cell_idx=55, id=interp-split-results) ===
+**Interprétation des résultats obtenus — test final sur le jeu isolé (D9)**
+
+| Modèle | F1 validation | F1 test | Écart | AUC test | Accuracy test |
+|---|---|---|---|---|---|
+| **Random Forest** | 0,685 | **0,661** | −2,4 pp | **0,813** | **0,760** |
+| AdaBoost | 0,733 | 0,638 | −9,5 pp | 0,808 | 0,727 |
+| Extra Trees | 0,684 | 0,630 | −5,4 pp | 0,797 | 0,740 |
+| Multi-Level Stacking | 0,580 | 0,5
+
+=== MD CELL 37 (cell_idx=56, id=s35-multidataset) ===
+## Section 3.5 — Cross-Dataset Generalisation <a id='s35'></a>
+
+A fast subset of 5–7 models (Random Forest, Extra Trees, AdaBoost, Classical Stacking,
+Multi-Level Stacking, plus XGBoost and LightGBM if available) is evaluated across all
+loaded datasets. The result is an F1 heatmap: rows = datasets, columns = models.
+
+This section answers BO5: *Which model is most consistently strong across disease
+
+=== MD CELL 38 (cell_idx=58, id=interp-multidataset) ===
+**Interprétation des résultats obtenus — généralisation sur 16 datasets (F1, CV + SMOTE)**
+
+| Dataset | Meilleur modèle (parmi 7) | F1 | KPI ≥ 0,80 |
+|---|---|---|---|
+| D1 Heart | Classical Stacking | 0,930 | ✅ |
+| D3 Heart Disease | XGBoost / LightGBM | 1,000 | ✅ |
+| D13 CKD v2 | Extra Trees / Classical Stacking | 0,998 | ✅ |
+| D16 Dermatology | RF / Stacking | 0,996 | ✅ |
+| D14 Kidney Stone | L
+
+=== MD CELL 39 (cell_idx=59, id=s35b-header) ===
+## Section 3.5b — Small-Dataset Experiment: D14 Kidney Stone (n = 90) <a id='s35b'></a>
+
+D14 is the smallest dataset in this study (n = 90, 45 positive cases).
+With so few samples, standard 5-fold CV produces high-variance estimates.
+This section compares **three strategies** to improve reliability and generalisability:
+
+| # | Strategy | Description |
+|---|---|---|
+| 1 | **Baseline — Repeated CV**
+
+=== MD CELL 40 (cell_idx=61, id=s35b-interp) ===
+**Interprétation des résultats obtenus — Section 3.5b (D14 Kidney Stone, n = 90)**
+
+⚠️ Ce run a été exécuté en **mode test rapide** (`QUICK_TEST = True` : 2 répétitions × 5 folds = 10 folds) et **SDV n'était pas installé** : la méthode 3 (GaussianCopula / TVAE / CTGAN) n'a pas été exécutée.
+
+| Modèle | Baseline (CV répétée) | + Bruit gaussien | ΔF1 |
+|---|---|---|---|
+| AdaBoost | **0,825 ± 0,080*
+
+=== MD CELL 41 (cell_idx=62, id=s36-stats) ===
+## Section 3.6 — Statistical Tests: Friedman + Paired t-test <a id='s36'></a>
+
+Performance numbers alone can be misleading — a 1 % difference in mean F1 across 5 folds
+could be due to random chance. Two non-parametric / parametric tests validate significance:
+
+| Test | Null hypothesis (H0) | Use case |
+|---|---|---|
+| **Friedman test** | All models have the same performance distribution | Test whe
+
+=== MD CELL 42 (cell_idx=65, id=interp-friedman) ===
+**Interprétation des résultats obtenus — test de Friedman (D9, 15 modèles)**
+
+- **χ² = 29,88 ; p = 0,0079 < 0,05** → on rejette H₀ : les 15 modèles **ne sont pas équivalents**, au moins un diffère significativement.
+- Classement par F1 moyen : **CatBoost (0,692)** > Classical Boosting (0,666) > Dagging (0,663) > AdaBoost (0,658) > Random Forest (0,650) … > Multi-Level Stacking (0,591) > Decision T
+
+=== MD CELL 43 (cell_idx=67, id=interp-ttest) ===
+**Interprétation des résultats obtenus — t-tests appariés**
+
+| Comparaison | t | p | Conclusion |
+|---|---|---|---|
+| Multi-Level vs Classical Stacking | −2,09 | 0,105 | **Non significatif** |
+| Notre Multi-Level vs article (0,72) | −5,36 | 0,006 | Article significativement meilleur |
+
+- **Les deux stackings ne se distinguent pas** (p = 0,105) ; le signe négatif indique même un Multi-Level légèrem
+
+=== MD CELL 44 (cell_idx=69, id=interp-pval-viz) ===
+**Interprétation des résultats obtenus — graphiques p-values et t**
+
+- Une seule des deux comparaisons de stacking est significative : celle contre la valeur publiée de l'article (barre sous α = 0,05). La comparaison interne Multi-Level vs Classical reste au-dessus du seuil.
+- Avec seulement 5 folds (4 degrés de liberté), le t critique est élevé (± 2,78) : seules des différences importantes et rég
+
+=== MD CELL 45 (cell_idx=70, id=s37-global-xai) ===
+## Section 3.7 — Global XAI Explanations <a id='s37'></a>
+
+**Global XAI** answers: *What drives the model's decisions across all patients?*
+
+Four complementary global explanation methods are used:
+
+| Method | What it measures | Strength |
+|---|---|---|
+| **SHAP Summary Plot** | Each feature's contribution to individual predictions (all test samples) | Shows direction (+/−) and magnitude |
+| **Perm
+
+=== MD CELL 46 (cell_idx=72, id=interp-xai-train) ===
+**Interprétation des résultats obtenus** — le Random Forest utilisé pour toute l'explicabilité atteint **75,3 % d'accuracy** sur le jeu de test D9 (154 patients), cohérent avec le CV (74,3 %). Les 8 variables de Pima servent de base aux analyses SHAP, LIME, PDP et ICE qui suivent.
+
+=== MD CELL 47 (cell_idx=74, id=interp-shap-global) ===
+**Interprétation des résultats obtenus — SHAP global (D9)**
+
+- **Glucose est la variable la plus influente** : les glycémies élevées (points rouges) poussent fortement vers le diabète (SHAP jusqu'à ≈ +0,3), les basses glycémies (bleu) protègent (≈ −0,3).
+- **BMI** puis **Age** suivent : obésité et âge augmentent le risque, comme attendu cliniquement.
+- Insulin et SkinThickness ont peu d'influence 
+
+=== MD CELL 48 (cell_idx=76, id=interp-permutation) ===
+**Interprétation des résultats obtenus — Permutation Importance (D9)**
+
+- Mélanger **Glucose** fait chuter le F1 d'environ **0,15**, **BMI** d'environ **0,08**, **Age** d'environ **0,06** ; les autres variables ont un effet ≤ 0,02.
+- **SkinThickness** a une importance légèrement négative : la mélanger n'abîme pas le modèle, elle n'apporte rien (voire du bruit).
+- Le **top-3 est identique à SHAP** 
+
+=== MD CELL 49 (cell_idx=78, id=interp-pdp) ===
+**Interprétation des résultats obtenus — Partial Dependence Plots (D9)**
+
+- **Glucose** : la probabilité moyenne de diabète passe d'environ **0,19 à 80 mg/dL** à environ **0,71 au-delà de 165 mg/dL**, avec une montée nette entre 140 et 165 mg/dL — zone qui correspond aux seuils cliniques d'hyperglycémie.
+- **BMI** : effet en marche d'escalier — environ **0,23 sous 26**, puis **≈ 0,43–0,46 au-delà 
+
+=== MD CELL 50 (cell_idx=80, id=interp-shap-dep) ===
+**Interprétation des résultats obtenus — SHAP Dependence Glucose × BMI**
+
+- La contribution de Glucose croît **presque linéairement** avec la glycémie (≈ −0,3 à 60–80 mg/dL, ≈ +0,3 au-delà de 160 mg/dL).
+- Les couleurs (BMI) sont mélangées à chaque niveau de glucose : **pas d'interaction nette Glucose × BMI** visible dans ce modèle. Les deux facteurs agissent surtout de façon additive.
+- Aucun ama
+
+=== MD CELL 51 (cell_idx=82, id=interp-gini) ===
+**Interprétation des résultats obtenus — Gini (D9)**
+
+- Classement Gini : **Glucose (≈ 0,26) > BMI (≈ 0,17) > Age (≈ 0,14)** > Pedigree > BloodPressure > Pregnancies > SkinThickness > Insulin.
+- **Les trois méthodes (SHAP, Permutation, Gini) donnent exactement le même top-3** → accord de 100 % sur les 3 premières variables, au-delà de l'objectif de 80 % de BO2.
+- Les rangs 4–5 diffèrent selon la m
+
+=== MD CELL 52 (cell_idx=83, id=s38-local-xai) ===
+## Section 3.8 — Local XAI Explanations <a id='s38'></a>
+
+**Local XAI** answers: *Why was THIS specific patient classified as diabetic (or healthy)?*
+
+Four local explanation methods are used:
+
+| Method | What it explains | Use case |
+|---|---|---|
+| **SHAP Waterfall** | Per-feature contributions for one prediction | Doctor: understand a single patient's risk |
+| **LIME** | Local linear approximati
+
+=== MD CELL 53 (cell_idx=85, id=interp-patient-select) ===
+**Interprétation des résultats obtenus — patients sélectionnés**
+
+- **Patient #3** : réellement **diabétique**, mais P(diabète) = **37,5 %** → classé sain : c'est un **faux négatif**.
+- **Patient #0** : réellement **sain**, mais P(diabète) = **73,0 %** → classé diabétique : c'est un **faux positif**.
+- Valeur de base SHAP : **0,50** (moyenne du modèle après SMOTE).
+- La cellule prend le premier pa
+
+=== MD CELL 54 (cell_idx=87, id=interp-waterfall-d) ===
+**Interprétation des résultats obtenus — SHAP Waterfall, patient #3 (diabétique, classé sain)**
+
+| Variable (valeur) | Contribution SHAP |
+|---|---|
+| BMI (27,4) | **−0,169** → vers « sain » |
+| Age (34) | +0,045 |
+| Pregnancies (7) | +0,036 |
+| Glucose (114) | −0,026 |
+| BloodPressure (64) | −0,023 |
+| Pedigree (0,73) | +0,023 |
+| SkinThickness (0) | −0,017 |
+| Insulin (0) | +0,007 |
+
+- Partant d
+
+=== MD CELL 55 (cell_idx=89, id=interp-waterfall-h) ===
+**Interprétation des résultats obtenus — SHAP Waterfall, patient #0 (sain, classé diabétique)**
+
+- **Glucose = 159 mg/dL → +0,26** : c'est presque à lui seul la cause de la fausse alerte (0,50 → 0,73).
+- BMI 27,4 (−0,11) protège ; Age 40 (+0,08) et 7 grossesses (+0,04) ajoutent un peu de risque.
+- Comparaison des deux patients : **même IMC (27,4), même nombre de grossesses (7)** ; la différence de
+
+=== MD CELL 56 (cell_idx=91, id=interp-lime) ===
+**Interprétation des résultats obtenus — LIME, patient #3**
+
+| Condition | Effet sur le risque |
+|---|---|
+| BMI ≤ 27,6 | **−0,215** |
+| 99 < Glucose ≤ 117 | −0,085 |
+| 29 < Age ≤ 40 | +0,071 |
+| Pedigree > 0,59 | +0,071 |
+| BloodPressure ≤ 64 | −0,052 |
+| Pregnancies > 6 | +0,034 |
+
+- **LIME et SHAP sont d'accord** : BMI est le premier facteur et fait baisser le risque, Glucose arrive ensuite dan
+
+=== MD CELL 57 (cell_idx=93, id=interp-ice) ===
+**Interprétation des résultats obtenus — ICE + PDP (Glucose)**
+
+- La ligne rouge (moyenne) passe d'environ **0,18 à 80 mg/dL** à environ **0,71 au-delà de 165 mg/dL**. Elle franchit **0,5 vers 145 mg/dL**, avec deux montées nettes (vers 125–130 et 150–160 mg/dL), puis un plateau.
+- Les lignes bleues (patients individuels) montent presque toutes avec la glycémie, mais **à des niveaux très différent
+
+=== MD CELL 58 (cell_idx=94, id=s39-fairness) ===
+## Section 3.9 — XAI Pillar 1: Fairness & Bias Detection <a id='s39'></a>
+
+> *"Model understanding facilitates bias detection."* — course principle
+
+**Motivation**: An AI clinical tool that performs well on average but poorly for one demographic
+group is clinically harmful. Historical medical data reflects past inequities — models trained
+on it inherit those biases.
+
+**What we audit**:
+- SHAP impo
+
+=== MD CELL 59 (cell_idx=97, id=interp-shap-heart) ===
+**Interprétation des résultats obtenus — SHAP sur D1 Heart (attributs protégés en rouge)**
+
+- Les variables les plus importantes sont **cliniques** : **ST slope (≈ 0,15)**, chest pain type (≈ 0,12), exercise angina (≈ 0,07), oldpeak (≈ 0,06).
+- **sex est 5ᵉ sur 11** (≈ 0,055) et **age 7ᵉ** (≈ 0,035) : les attributs protégés ne dominent pas, mais le sexe pèse autant qu'oldpeak. Le modèle est donc e
+
+=== MD CELL 60 (cell_idx=99, id=interp-fairness) ===
+**Interprétation des résultats obtenus — audit d'équité (D1 Heart, jeu de test, accuracy globale 0,912)**
+
+| Groupe | Patients | Precision | Recall | F1 |
+|---|---|---|---|---|
+| Hommes | 189 | 0,936 | 0,887 | 0,911 |
+| Femmes | 49 | **1,000** | **0,909** | **0,952** |
+| **Écart (F − H)** | | +0,064 | **+0,022** | +0,041 |
+
+- **Les femmes sont mieux détectées que les hommes** : Recall 0,909 contre
+
+=== MD CELL 61 (cell_idx=101, id=fairness-di-interp) ===
+**Interprétation des résultats obtenus — Disparate Impact et écart de Recall (D1 Heart)**
+
+| Attribut | Disparate Impact | Ratio des taux réels | DI / ratio réel | Écart de Recall | Alertes |
+|---|---|---|---|---|---|
+| Sexe (F / H) | 0,354 | 0,369 | **0,96** | **2,2 pp** (femmes mieux détectées) | DI |
+| Âge (< 54 / ≥ 54 ans) | 0,655 | 0,692 | **0,95** | **10,4 pp** (moins de 54 ans moins bien dé
+
+=== MD CELL 62 (cell_idx=103, id=interp-sex-shap) ===
+**Interprétation des résultats obtenus — SHAP par sexe**
+
+- ⚠️ **Le panneau « Male » est vide** : `shap.summary_plot` dessine toujours sur l'axe courant, donc les deux graphiques ont été tracés sur le même axe (le panneau de droite). Correction : ajouter `plt.sca(ax)` avant chaque appel à `shap.summary_plot`.
+- Panneau « Female » : **ST slope** reste la variable n°1, mais **sex passe en 2ᵉ positio
+
+=== MD CELL 63 (cell_idx=104, id=s310-trust) ===
+## Section 3.10 — XAI Pillar 2: User Trust & Actionable Recourse <a id='s310'></a>
+
+> *"Model understanding helps provide recourse."* — course principle
+
+**Motivation**: A patient told *"you have a 78 % probability of diabetes"* deserves to know:
+1. **Why** the model made that prediction (transparency → trust).
+2. **What** they can do to reduce risk (recourse → agency).
+
+**Counterfactual analysis*
+
+=== MD CELL 64 (cell_idx=106, id=interp-patient-info) ===
+**Interprétation des résultats obtenus — rapport clinique du patient #3**
+
+- Vérité terrain : **diabétique** ; prédiction : **sain** (37,5 %) → faux négatif.
+- Valeurs : Glucose 114, BMI 27,4, Age 34, **7 grossesses**, **Pedigree 0,73**, Insulin = 0 et SkinThickness = 0 (valeurs manquantes non mesurées).
+- Pour le médecin, ce rapport signale un cas **limite** : deux mesures manquent et les facteur
+
+=== MD CELL 65 (cell_idx=109, id=interp-counterfactual) ===
+**Interprétation des résultats obtenus — analyse contrefactuelle (patient #3)**
+
+| Changement (vers le 25ᵉ percentile) | Nouvelle probabilité | Effet | Modifiable ? |
+|---|---|---|---|
+| **Glucose 114 → 99 mg/dL** | **29,5 %** | **−8,0 pp** | ✅ oui |
+| Pregnancies 7 → 1 | 31,5 % | −6,0 pp | ❌ non |
+| Pedigree 0,73 → 0,24 | 35,0 % | −2,5 pp | ❌ non |
+| BMI 27,4 → 27,5 | 38,5 % | +1,0 pp | — |
+| Age
+
+=== MD CELL 66 (cell_idx=110, id=s310b-recours-bo4) ===
+## Section 3.10b — Recours Actionnable sur TOUS les Patients à Haut Risque
+
+**KPI BO4 / DSO4** — Mesure systématique sur le jeu de test complet (D9-Pima) :
+
+| KPI | Cible |
+|---|---|
+| KPI 1 : ≥ 1 variable modifiable utile identifiée | 100 % des patients à haut risque |
+| KPI 2 : recours trouvé (P passe sous 0,5) | ≥ 90 % des cas |
+| KPI 3 : stabilité sous bruit σ = 5 % | flip rate < 10 % |
+
+*Vari
+
+=== MD CELL 67 (cell_idx=113, id=interp-force) ===
+**Interprétation des résultats obtenus — force plot SHAP**
+
+- Le rendu interactif n'apparaît pas (JavaScript SHAP non chargé), mais les valeurs sont dans la sortie : **base 0,50 → sortie 0,375**, avec BMI (−0,169) comme principal facteur protecteur et Age (+0,045), Pregnancies (+0,036), Pedigree (+0,023) comme facteurs de risque.
+- Ces valeurs sont **identiques au waterfall SHAP** et **cohérentes 
+
+=== MD CELL 68 (cell_idx=114, id=s311-robustness) ===
+## Section 3.11 — XAI Pillar 3: Adversarial Robustness <a id='s311'></a>
+
+> *"A robust model resists misleading inputs and adversarial attacks."* — course principle
+
+**Motivation**: Clinical measurements contain noise — a glucose meter may read ±5 mg/dL,
+a blood pressure cuff ±3 mmHg. An AI tool that changes its prediction when features shift
+by 1 % is unreliable in practice.
+
+**Two robustness tes
+
+=== MD CELL 69 (cell_idx=116, id=interp-pred-stability) ===
+**Interprétation des résultats obtenus — stabilité des prédictions sous bruit (RF, D9)**
+
+| Bruit (% de l'écart-type) | 0 % | 1 % | 5 % | 10 % | 20 % | 30 % |
+|---|---|---|---|---|---|---|
+| Prédictions modifiées | 0 % | 0 % | **1 %** | **9 %** | 10 % | 11 % |
+
+- Jusqu'à **10 % de bruit**, moins de 10 % des prédictions changent : le Random Forest est **robuste aux erreurs de mesure réalistes**.
+- 
+
+=== MD CELL 70 (cell_idx=118, id=interp-explanation-stab) ===
+**Interprétation des résultats obtenus — stabilité des explications**
+
+- **Spearman r = 1,00** entre le classement SHAP original et celui obtenu avec 5 % de bruit : l'ordre des variables est **parfaitement conservé**.
+- Les explications fournies au clinicien ne dépendent donc pas de petites erreurs de mesure : prérequis de confiance pour BO2.
+
+=== MD CELL 71 (cell_idx=120, id=interp-robustness) ===
+**Interprétation des résultats obtenus — Random Forest vs Decision Tree**
+
+| Bruit | Random Forest | Decision Tree |
+|---|---|---|
+| 5 % | 2,0 % | 5,0 % |
+| 10 % | **7,0 %** | **12,0 %** |
+| 20 % | 5,0 % | 9,0 % |
+
+- Le Random Forest change **environ 1,7 fois moins** de prédictions que l'arbre seul ; à 10 % de bruit, l'arbre dépasse le seuil de 10 %, pas la forêt.
+- Les taux ne sont pas strictemen
+
+=== MD CELL 72 (cell_idx=121, id=phase4-header) ===
+---
+# PHASE 4 — Deployment <a id='s4'></a>
+
+> **TDSP Phase 4 objective**: Package the validated pipeline into a reproducible, automated,
+> and monitorable system ready for production or clinical evaluation.
+
+---
+
+
+=== MD CELL 73 (cell_idx=122, id=s41-architecture) ===
+## Section 4.1 — Pipeline Architecture <a id='s41'></a>
+
+The full pipeline is orchestrated with **Prefect 3**, containerised with **Docker Compose**,
+and tracked with **MLflow**. The three services form a self-contained stack:
+
+```
+┌─────────────────────────────────────────────────────────┐
+│                   Docker Compose Stack                  │
+│                                               
+
+=== MD CELL 74 (cell_idx=123, id=s42-interface) ===
+## Section 4.2 — Interactive Prediction Interface <a id='s42'></a>
+
+The cell below provides an **ipywidgets** interface for interactive model evaluation
+directly in the notebook. A clinician or researcher can:
+- Select any loaded dataset from a dropdown.
+- Choose a model from the registry.
+- Toggle SMOTE and XAI options.
+- Adjust the number of CV folds.
+- Click **Run Analysis** to train and evalua
+
+=== MD CELL 75 (cell_idx=125, id=phase5-header) ===
+---
+# PHASE 5 — Customer Acceptance <a id='s5'></a>
+
+> **TDSP Phase 5 objective**: Validate results against the KPIs defined in Phase 1,
+> compare with the reference article, identify limitations honestly, and produce
+> final conclusions for clinical partners and academic supervisors.
+
+---
+
+
+=== MD CELL 76 (cell_idx=126, id=s51-comparison) ===
+## Section 5.1 — Comparaison avec Mahajan et al. (2024) <a id='s51'></a>
+
+Mahajan et al. (2024) évaluent les **mêmes 15 variantes** sur les **mêmes 16 datasets** avec **6 métriques** (accuracy, precision, recall, F1, AUC, AUPRC — Tables 3 à 13 de l'article), après normalisation et réglage des hyperparamètres par GridSearchCV. Ils ne décrivent pas de traitement des valeurs manquantes et n'équilibre
+
+=== MD CELL 77 (cell_idx=129, id=interp-comparison) ===
+**Interprétation des résultats obtenus — comparaison avec l'article sur D9**
+
+**Accuracy (tableau ci-dessus)** : écart moyen **−0,8 pp**, **8 modèles sur 15 améliorés**.
+- Plus fortes hausses : Classical Stacking (+3,3), CatBoost (+1,6), XGBoost (+1,4), Random Subspace (+1,3).
+- Plus fortes baisses : Two-Level Stacking (−5,8), Decision Tree (−5,6), LogitBoost (−4,8), AdaBoost (−3,2).
+
+**Comparaiso
+
+=== MD CELL 78 (cell_idx=130, id=s52-segmentation) ===
+## Section 5.2 — Disease Category Segmentation (BO5) <a id='s52'></a>
+
+> **Objective (BO5)**: Identify the best ensemble model per disease category across all 16 datasets,
+> using results stored in MLflow.
+
+The segmentation queries MLflow for all logged runs, assigns each dataset to its disease category
+(Heart, Liver, Diabetes, Kidney, Skin), and reports the model with the highest mean F1 per cate
+
+=== MD CELL 79 (cell_idx=132, id=interp-segmentation) ===
+**Interprétation des résultats obtenus — segmentation par catégorie (BO5)**
+
+⚠️ La requête MLflow n'a trouvé que **D9** (75 runs exploitables, 1 dataset) : la Section 3.5 n'enregistre pas ses runs dans MLflow. Le tableau ne contient donc que la catégorie Diabète (CatBoost, F1 0,692). La segmentation complète repose sur deux autres sources :
+
+**1. Heatmap de la Section 3.5 (CV + SMOTE, datasets cor
+
+=== MD CELL 80 (cell_idx=134, id=interp-sig-article) ===
+**Interprétation des résultats obtenus — notre meilleur modèle vs le meilleur de l'article**
+
+- **t = −5,08 ; p = 0,0071** : la valeur publiée de l'article (Two-Level Stacking, 0,80) est significativement au-dessus de nos 5 scores de folds pour Multi-Level Stacking.
+- Ce test compare 5 valeurs à **une constante** (test à un échantillon) et compare notre stacking le moins bon au meilleur modèle de 
+
+=== MD CELL 81 (cell_idx=135, id=s53-kpi) ===
+## Section 5.3 — Bilan des KPIs <a id='s53'></a>
+
+Vérification finale des 5 Business Objectives définis en Section 1.2, avec les résultats réels de ce run.
+
+| BO | KPI (Section 1.2) | Seuil | Résultat obtenu | Statut |
+|---|---|---|---|---|
+| **BO1** Diagnostic précoce | F1 / AUC / Recall du meilleur modèle | ≥ 0,80 / ≥ 0,85 / ≥ 0,80 | **D9** : F1 0,692, AUC 0,822, Recall 0,754 (CatBoost). **16 da
+
+=== MD CELL 82 (cell_idx=136, id=s54-limitations) ===
+## Section 5.4 — Limites & travaux futurs <a id='s54'></a>
+
+**Limites constatées dans ce run**
+
+| Limite | Impact | Correction proposée |
+|---|---|---|
+| **Cible mal binarisée** pour D7, D8, D10, D12, D15 (0 % de positifs) et D2 (18,2 % au lieu de 54,5 %) | 6 datasets non évaluables ou faussés ; F1 = 0 dans la heatmap | Adapter la binarisation à chaque libellé (`yes`, `Positive`, `ckd`, `num > 0`,
+
+=== MD CELL 83 (cell_idx=137, id=s55-conclusions) ===
+## Section 5.5 — Conclusions finales <a id='s55'></a>
+
+### Résultats clés
+
+1. **Les 15 variantes de l'article sont reproduites** sur les mêmes datasets, avec un protocole plus strict : CV stratifiée 5-fold, SMOTE uniquement dans les folds d'entraînement, test isolé, suivi MLflow.
+
+2. **Sur D9 Pima, CatBoost est le meilleur modèle** (F1 0,692, AUC 0,822, Recall 0,754), et les différences entre modè
+
+=== MD CELL 84 (cell_idx=139, id=interp-api-recommandations) ===
+**Interprétation des résultats obtenus — recommandations exposées par l'API**
+
+| Catégorie | Modèle recommandé | F1 (± écart-type) | AUC | KPI BO1 (F1 ≥ 0,80 / AUC ≥ 0,85) |
+|---|---|---|---|---|
+| Rein | Classical Stacking | 0,994 ± 0,008 | 1,000 | ✅ / ✅ |
+| Diabète | Classical Stacking | 0,955 ± 0,010 | 0,977 | ✅ / ✅ |
+| Foie | LogitBoost | 0,826 ± 0,014 | 0,685 | ✅ / ❌ |
+| Cœur | Two-Level Stac
+

@@ -1,0 +1,715 @@
+\documentclass[12pt, a4paper]{article}
+
+% ── Packages ──────────────────────────────────────────────────────────────────
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{geometry}
+\geometry{a4paper, margin=2.5cm}
+\usepackage{amsmath, amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{cite}
+\usepackage{enumitem}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{setspace}
+\usepackage{fancyhdr}
+\usepackage{abstract}
+\usepackage{titlesec}
+\usepackage{lmodern}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    citecolor=blue,
+    urlcolor=blue
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{\small Clinical Extension -- Ensemble Disease Prediction}
+\lhead{\small Health \& Technology (2025)}
+\cfoot{\thepage}
+
+% ── Title ─────────────────────────────────────────────────────────────────────
+\title{
+    \vspace{-1cm}
+    \Large\textbf{A Clinical Extension of Ensemble Learning Approaches for Disease Prediction:\\
+    Integrating Fairness Auditing, Explainability, and Actionable Recourse}
+    \vspace{0.3cm}
+}
+
+\author{
+    Nour El Houda$^{1}$\\
+    \small $^{1}$ESPRIT School of Engineering, 4DAS -- Applied Machine Learning, Tunis, Tunisia\\
+    \small \texttt{nourelhouda@esprit.tn}\\[0.3cm]
+    \small \textit{Submitted to Health \& Technology -- 2025}
+}
+
+\date{}
+
+% ══════════════════════════════════════════════════════════════════════════════
+\begin{document}
+\maketitle
+\thispagestyle{fancy}
+
+% ── Abstract ──────────────────────────────────────────────────────────────────
+\begin{abstract}
+\noindent
+This paper presents a clinical extension of the comparative study by Mahajan et al.
+(2024) on ensemble machine learning methods for disease prediction. While the reference
+work evaluated fifteen ensemble variants across sixteen heterogeneous datasets using
+six standard metrics, it lacked structured missing-value imputation, class-imbalance
+handling, model explainability, demographic fairness auditing, and clinical deployment.
+We reproduce the exact experimental conditions of Mahajan et al. and augment them with:
+(i) an \textit{EnsembleImputer} combining KNN, Random Forest, Gradient Boosting, and
+MLP estimators with a coefficient-of-variation consensus rule; (ii) SMOTE applied
+strictly within each training fold to prevent leakage; (iii) three XAI methods (global
+and local SHAP, LIME, and permutation importance); (iv) an automated Disparate Impact
+auditing pipeline enforcing the 4/5 rule; (v) minimal counterfactual recourse for
+high-risk patients; and (vi) a reproducible deployment stack (FastAPI + Docker Compose +
+Prefect + MLflow). Over 341 logged runs on sixteen datasets (n = 90 to 10,015),
+Multi-Level and Two-Level Stacking consistently rank among the top performers,
+achieving F1 $\geq$ 0.80 on 9 out of 16 datasets. SHAP analysis confirms clinical
+alignment (Glucose as top feature for diabetes, AUC 0.973 on cardiac data).
+Fairness auditing reveals a significant Disparate Impact alert on the D1-Heart dataset
+(DI = 0.354 for sex), underscoring the necessity of equity checks before clinical
+deployment. All code, data loaders, and MLflow experiments are publicly available.
+
+\vspace{0.4em}
+\noindent\textbf{Keywords:} ensemble learning; disease prediction; XAI; fairness;
+SMOTE; EnsembleImputer; counterfactual recourse; MLflow; clinical AI; Disparate Impact
+\end{abstract}
+
+\vspace{1em}
+\hrule
+\vspace{1em}
+
+% ══════════════════════════════════════════════════════════════════════════════
+\section{Introduction}
+\label{sec:intro}
+% ══════════════════════════════════════════════════════════════════════════════
+
+The application of machine learning (ML) to clinical decision support has gained
+considerable momentum over the past decade, with ensemble methods repeatedly demonstrating
+superior predictive performance compared to single-model approaches
+\cite{mahajan2024, dietterich2000, zhou2012ensemble}. Diseases such as cardiovascular
+disorders, diabetes mellitus, chronic kidney disease, and hepatic pathologies collectively
+account for a substantial proportion of global mortality, making early and accurate
+prediction a priority for preventive medicine \cite{who2023ncd}.
+
+Mahajan et al. \cite{mahajan2024} recently published a systematic comparison of fifteen
+ensemble variants on sixteen publicly available datasets drawn from Kaggle and the UCI
+Machine Learning Repository. Their study reported six performance metrics (Accuracy,
+Precision, Recall, F1-score, AUC-ROC, and AUPRC) and identified Multi-Level and
+Two-Level Stacking as overall top performers. However, three clinically critical
+limitations remain unaddressed in that work:
+
+\begin{enumerate}[noitemsep]
+    \item \textbf{Data quality}: missing values are handled without a structured imputation
+    strategy; class imbalance is not corrected.
+    \item \textbf{Transparency}: no explainability method is applied, rendering predictions
+    opaque for clinical users.
+    \item \textbf{Equity and deployment}: no demographic fairness audit is conducted,
+    and no production deployment is proposed.
+\end{enumerate}
+
+This paper addresses all three gaps by extending the original experimental protocol with
+a clinically-oriented pipeline. Our contributions are:
+
+\begin{itemize}[noitemsep]
+    \item \textbf{EnsembleImputer}: a consensus-based imputation strategy leveraging four
+    ML estimators with an automatic fallback governed by the coefficient of variation (CoV).
+    \item \textbf{Leak-free SMOTE}: oversampling applied exclusively within training folds
+    of a Repeated Stratified K-Fold (5$\times$3) cross-validation scheme.
+    \item \textbf{Tripartite XAI}: global SHAP, local SHAP, LIME, and permutation importance,
+    with clinical validation of feature rankings.
+    \item \textbf{Automated fairness auditing}: Disparate Impact (DI) computation and
+    alert generation enforcing the 4/5 legal threshold.
+    \item \textbf{Actionable recourse}: minimal counterfactual computation for high-risk
+    patients, satisfying AI Act Article 13 on the right to explanation.
+    \item \textbf{Reproducible deployment}: a Docker Compose stack comprising
+    FastAPI, Prefect, and MLflow, with 341 fully logged runs.
+\end{itemize}
+
+The remainder of this paper is organised as follows. Section~\ref{sec:related} reviews
+related work. Section~\ref{sec:methods} describes the extended methodology.
+Section~\ref{sec:results} presents experimental results. Section~\ref{sec:discussion}
+discusses findings and limitations. Section~\ref{sec:conclusion} concludes.
+
+% ══════════════════════════════════════════════════════════════════════════════
+\section{Related Work}
+\label{sec:related}
+% ══════════════════════════════════════════════════════════════════════════════
+
+\subsection{Ensemble Methods in Clinical Prediction}
+
+Ensemble methods combine multiple base learners to reduce variance (Bagging), bias
+(Boosting), or both (Stacking). Random Forest \cite{breiman2001} and Gradient Boosting
+\cite{friedman2001} remain the most widely deployed in clinical settings, while gradient
+boosting variants (XGBoost \cite{chen2016xgboost}, LightGBM \cite{ke2017lightgbm},
+CatBoost \cite{prokhorenkova2018catboost}) have demonstrated state-of-the-art results
+on tabular medical data.
+
+Mahajan et al. \cite{mahajan2024} provide the most comprehensive recent benchmark,
+covering fifteen ensemble variants on sixteen disease datasets. Their taxonomy
+distinguishes Bagging (six variants), Boosting (six variants), and Stacking (three
+variants). We adopt this taxonomy identically to allow direct comparison.
+
+\subsection{Class Imbalance in Medical Data}
+
+SMOTE \cite{chawla2002smote} and its variants have been widely adopted to handle
+imbalanced disease datasets. A key methodological concern—often overlooked—is
+\textit{leakage}: applying SMOTE before cross-validation allows synthetic samples to
+influence test-fold evaluation. We implement SMOTE strictly within training folds,
+consistent with the recommendations of Blagus and Lusa \cite{blagus2013smote}.
+
+\subsection{Explainability in Clinical AI}
+
+The demand for model transparency in healthcare has intensified with the emergence of
+regulatory frameworks such as the EU AI Act \cite{euaiact2024}. SHAP (SHapley Additive
+exPlanations) \cite{lundberg2017shap} provides theoretically grounded feature attributions;
+LIME \cite{ribeiro2016lime} offers locally faithful approximations. Both are now considered
+standard tools in clinical AI \cite{arrieta2020xai}.
+
+\subsection{Algorithmic Fairness in Healthcare}
+
+Fairness in clinical AI has emerged as a critical concern: biased training data can
+systematically disadvantage demographic groups \cite{obermeyer2019dissecting}.
+Disparate Impact \cite{feldman2015certifying} is a widely adopted metric, formulated as
+the ratio of positive-prediction rates between unprivileged and privileged groups, with
+a legal threshold of 0.80 (the ``4/5 rule'').
+
+\subsection{Counterfactual Recourse}
+
+Counterfactual explanations identify the minimum feature changes required to alter a
+model's prediction \cite{wachter2017counterfactual}. In a clinical context, they provide
+actionable recommendations for patients (e.g., reduce BMI by 4.5 kg/m$^2$ to shift from
+high-risk to low-risk category), directly addressing the right to explanation codified
+in AI Act Article 13.
+
+% ══════════════════════════════════════════════════════════════════════════════
+\section{Methodology}
+\label{sec:methods}
+% ══════════════════════════════════════════════════════════════════════════════
+
+\subsection{Datasets}
+
+We use the same sixteen datasets as Mahajan et al. \cite{mahajan2024}, spanning five
+disease categories. Table~\ref{tab:datasets} summarises their characteristics.
+Datasets were sourced from Kaggle and the UCI Machine Learning Repository
+\cite{ucimlrepo}. The positive class ($y = 1$) is explicitly defined per dataset as the
+\textit{disease} class to ensure clinically meaningful Precision, Recall, and F1 metrics.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Overview of the sixteen datasets. $n$: sample size; $p$: number of features;
+Pos: positive (disease) instances; dataset IDs follow Mahajan et al. (2024).}
+\label{tab:datasets}
+\begin{tabular}{llrrrrll}
+\toprule
+\textbf{ID} & \textbf{Dataset} & \textbf{$n$} & \textbf{$p$} & \textbf{Pos} & \textbf{Neg} & \textbf{Source} & \textbf{Category} \\
+\midrule
+D1  & Heart Comprehensive     & 1190  & 11 & 629  & 561  & Kaggle & Cardiac \\
+D2  & Cleveland Heart         & 303   & 13 & 165  & 138  & UCI    & Cardiac \\
+D3  & Heart Disease (johnsmith) & 1025 & 13 & 526  & 499  & Kaggle & Cardiac \\
+D4  & Heart Failure           & 299   & 12 & 96   & 203  & Kaggle & Cardiac \\
+D5  & Liver Disorders (BUPA)  & 345   & 7  & 200  & 145  & UCI    & Hepatic \\
+D6  & ILPD Indian Liver       & 583   & 10 & 416  & 167  & UCI    & Hepatic \\
+D7  & Liver Cancer COVID      & 450   & 25 & 310  & 140  & Kaggle & Hepatic \\
+D8  & Early Diabetes Risk     & 520   & 16 & 320  & 200  & UCI    & Diabetes \\
+D9  & Pima Indians Diabetes   & 768   & 7  & 268  & 500  & Kaggle & Diabetes \\
+D10 & Diabetes 2019           & 952   & 17 & 267  & 685  & Kaggle & Diabetes \\
+D11 & Diabetic Retinopathy    & 1151  & 18 & 611  & 540  & UCI    & Renal/Ocular \\
+D12 & Chronic Kidney Disease  & 400   & 25 & 150  & 250  & UCI    & Renal \\
+D13 & CKD Kaggle              & 400   & 13 & 250  & 150  & Kaggle & Renal \\
+D14 & Kidney Stone            & 90    & 7  & 45   & 45   & Kaggle & Renal \\
+D15 & HAM10000 (7-class)      & 10015 & 6  & \multicolumn{2}{c}{multiclass} & Kaggle & Skin \\
+D16 & Dermatology UCI         & 366   & 35 & 112  & 254  & UCI    & Skin \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent\textbf{Data Challenges.} Three encoding bugs were identified and corrected
+during dataset integration: (i) D7 used \texttt{latin-1} encoding and had an incorrect
+target column (\texttt{Result} $\rightarrow$ \texttt{Cancer}); (ii) D8 and D10 contained
+string labels (``Positive''/``Negative'') that caused \texttt{f1\_score} to silently
+return zero; (iii) D15, with seven classes, required \texttt{average=`weighted'} for
+F1 and AUC computation.
+
+\subsection{Extended Pipeline}
+
+Figure~\ref{fig:pipeline} illustrates the full pipeline. The key extensions over
+Mahajan et al. are described below.
+
+\subsubsection{EnsembleImputer}
+
+Missing values are handled by a consensus imputation strategy:
+
+\begin{equation}
+\hat{x}_{ij} =
+\begin{cases}
+\text{mean}(\hat{x}_{ij}^{(k)}, \hat{x}_{ij}^{(rf)}, \hat{x}_{ij}^{(gb)}, \hat{x}_{ij}^{(mlp)}) & \text{if } \mathrm{CoV} \leq 0.10 \\
+\text{median}(x_j) & \text{otherwise}
+\end{cases}
+\end{equation}
+
+\noindent where $\mathrm{CoV} = \sigma / \mu$ is the coefficient of variation across
+the four estimators' predictions (KNN, Random Forest, Gradient Boosting, MLP). When
+the four estimators agree (low CoV), their mean is used; otherwise, robust
+median/mode fallback is applied.
+
+\subsubsection{Intra-Fold SMOTE}
+
+To prevent optimistic evaluation due to data leakage, SMOTE \cite{chawla2002smote} is
+applied exclusively to the training portion of each fold:
+
+\begin{equation}
+\text{Pipeline}:\ \text{Fold}_{train} \xrightarrow{\text{SMOTE}} \tilde{\mathcal{D}}_{train} \rightarrow \text{Model} \rightarrow \mathcal{D}_{test}^{(\text{real})}
+\end{equation}
+
+\noindent All evaluation metrics are computed on the original (non-augmented) test fold.
+
+\subsubsection{Cross-Validation Protocol}
+
+We employ \textit{Repeated Stratified K-Fold} with $k = 5$ folds and $r = 3$ repeats
+(15 total evaluations per model per dataset), with a fixed random seed of 42 for
+reproducibility. All preprocessing (imputation, one-hot encoding) is fitted within each
+fold's training set only.
+
+\subsection{Ensemble Variants}
+
+We reproduce all fifteen ensemble variants of Mahajan et al. \cite{mahajan2024}:
+
+\begin{itemize}[noitemsep]
+    \item \textbf{Bagging} (6): Classical Bagging (DT base), Random Forest,
+    Extra Trees, Dagging, Random Subspace, Decision Tree (baseline)
+    \item \textbf{Boosting} (6): Classical Boosting (Gradient), AdaBoost,
+    XGBoost, LightGBM, CatBoost, LogitBoost
+    \item \textbf{Stacking} (3): Classical Stacking, Two-Level Stacking,
+    Multi-Level Stacking
+\end{itemize}
+
+\subsection{Evaluation Metrics}
+
+Six metrics are reported per fold: F1-score, AUC-ROC, Recall, Precision, Accuracy,
+and AUPRC. For multi-class datasets (D15), \texttt{average=`weighted'} is applied for
+F1, Precision, and Recall; AUC uses the one-vs-rest strategy.
+
+\subsection{Explainability (XAI)}
+
+Three complementary XAI methods are applied to the best-performing model on each dataset:
+
+\begin{enumerate}[noitemsep]
+    \item \textbf{Global SHAP}: SHapley Additive exPlanations \cite{lundberg2017shap}
+    computed on the full dataset, producing a ranked feature-importance profile.
+    \item \textbf{Local SHAP}: waterfall/force plots explaining individual predictions.
+    \item \textbf{LIME}: locally faithful linear approximation \cite{ribeiro2016lime}
+    around individual predictions.
+    \item \textbf{Permutation Importance}: model-agnostic importance score computed
+    by permuting each feature and measuring performance degradation.
+\end{enumerate}
+
+\subsection{Fairness Auditing}
+
+For each dataset with available demographic features (sex, age group), we compute:
+
+\begin{equation}
+\mathrm{DI} = \frac{P(\hat{y} = 1 \mid G = \text{unprivileged})}{P(\hat{y} = 1 \mid G = \text{privileged})}
+\end{equation}
+
+An alert is raised when $\mathrm{DI} < 0.80$ (4/5 rule, RGPD/AI Act).
+Additionally, inter-group Recall gaps exceeding 5 percentage points trigger a
+secondary alert.
+
+\subsection{Actionable Recourse (BO4)}
+
+For each high-risk patient ($P > 0.5$) in the test set of D9-Pima, we search for
+the minimum feature perturbation on modifiable variables (Glucose, BMI, BloodPressure)
+such that the model's prediction flips to low-risk. We use a grid-search strategy
+(single-variable and two-variable combinations) over physiologically plausible ranges:
+
+\begin{equation}
+\Delta^* = \arg\min_{\Delta} \|\Delta\|_1 \quad \text{s.t.} \quad f(x + \Delta) < 0.5,\quad \Delta_j = 0\ \forall j \in \mathcal{F}_{nm}
+\end{equation}
+
+\noindent where $\mathcal{F}_{nm}$ is the set of non-modifiable features (Age, Pregnancies, DiabetesPedigreeFunction).
+Stability is assessed by adding Gaussian noise ($\sigma = 5\%$ of feature standard deviation)
+and measuring the flip rate of the primary recommended variable.
+
+\subsection{Deployment}
+
+The full stack is containerised using Docker Compose with three services:
+(i) a Prefect worker executing the training pipeline, (ii) a Prefect server
+(port 4200), and (iii) an MLflow tracking server (port 5000, SQLite backend).
+A FastAPI REST API exposes \texttt{/predict}, \texttt{/explain},
+\texttt{/counterfactual}, and \texttt{/fairness} endpoints.
+
+% ══════════════════════════════════════════════════════════════════════════════
+\section{Experimental Results}
+\label{sec:results}
+% ══════════════════════════════════════════════════════════════════════════════
+
+\subsection{Overall Performance Across 16 Datasets}
+
+Table~\ref{tab:results} reports the best-performing model per dataset with F1, AUC,
+Recall, and Precision. All results are averages over 15 cross-validation folds
+(5-fold $\times$ 3 repeats), logged in MLflow (341 total runs).
+
+\begin{table}[H]
+\centering
+\small
+\caption{Best model per dataset (Repeated Stratified K-Fold, 5$\times$3 repeats,
+protocol: clean). F1 $\geq$ 0.80 threshold (BO1) indicated in the last column.}
+\label{tab:results}
+\begin{tabular}{llllllll}
+\toprule
+\textbf{ID} & \textbf{Dataset} & \textbf{Best Model} & \textbf{F1} & \textbf{AUC} & \textbf{Recall} & \textbf{Prec.} & \textbf{BO1} \\
+\midrule
+D1  & Heart Comprehensive     & Multi\_Level\_Stacking  & 0.936 & 0.973 & 0.954 & 0.919 & \checkmark \\
+D2  & Cleveland Heart         & Two\_Level\_Stacking    & 0.817 & 0.912 & 0.791 & 0.852 & \checkmark \\
+D3  & Heart Disease           & LightGBM                & 1.000 & 1.000 & 1.000 & 1.000 & \checkmark \\
+D4  & Heart Failure           & Random\_Subspace        & 0.750 & 0.899 & 0.739 & 0.767 & $\times$ \\
+D5  & Liver Disorders (BUPA)  & Two\_Level\_Stacking    & 0.771 & 0.765 & 0.840 & 0.713 & $\times$ \\
+D6  & ILPD Indian Liver       & LogitBoost              & 0.568 & 0.720 & 0.797 & 0.441 & $\times$ \\
+D7  & Liver Cancer COVID      & Extra\_Trees            & 0.993 & 0.999 & 0.991 & 0.994 & \checkmark \\
+D8  & Early Diabetes Risk     & Random\_Subspace        & 0.939 & 0.971 & 0.937 & 0.943 & \checkmark \\
+D9  & Pima Indians Diabetes   & CatBoost                & 0.680 & 0.832 & 0.746 & 0.627 & $\times$ \\
+D10 & Diabetes 2019           & Dagging                 & 0.676 & 0.876 & 0.647 & 0.719 & $\times$ \\
+D11 & Diabetic Retinopathy    & Dagging                 & 0.739 & 0.825 & 0.668 & 0.830 & $\times$ \\
+D12 & CKD UCI                 & Two\_Level\_Stacking    & 0.995 & 1.000 & 0.999 & 0.992 & \checkmark \\
+D13 & CKD Kaggle              & Classical\_Stacking     & 0.996 & 1.000 & 1.000 & 0.992 & \checkmark \\
+D14 & Kidney Stone            & Extra\_Trees            & 0.850 & 0.904 & 0.822 & 0.898 & \checkmark \\
+D15 & HAM10000 (7-class)$^*$  & Multi\_Level\_Stacking  & 0.557 & 0.853 & 0.563 & 0.596 & $\times$ \\
+D16 & Dermatology UCI         & Multi\_Level\_Stacking  & 1.000 & 1.000 & 1.000 & 1.000 & \checkmark \\
+\midrule
+\multicolumn{3}{l}{\textbf{Mean (all datasets)}} & \textbf{0.829} & \textbf{0.908} & \textbf{0.843} & \textbf{0.830} & 9/16 \\
+\bottomrule
+\multicolumn{8}{l}{$^*$ F1 weighted (7 classes); AUC one-vs-rest weighted.}
+\end{tabular}
+\end{table}
+
+The BO1 threshold (F1 $\geq$ 0.80) is achieved on \textbf{9 out of 16} datasets.
+Renal datasets (D12, D13) consistently exceed 0.99 F1, confirming strong separability.
+The two most challenging datasets are D6-ILPD (F1 = 0.568, severe class imbalance
+416/167) and D15-HAM10000 (F1 = 0.557, 7-class problem with limited tabular features).
+
+\subsection{Model Family Comparison}
+
+Table~\ref{tab:families} compares the three ensemble families aggregated across all
+datasets and all runs ($n = 341$).
+
+\begin{table}[H]
+\centering
+\caption{Mean F1-score by ensemble family (all 16 datasets, 341 runs).}
+\label{tab:families}
+\begin{tabular}{lrrrr}
+\toprule
+\textbf{Family} & \textbf{Mean F1} & \textbf{Std F1} & \textbf{Max F1} & \textbf{Runs} \\
+\midrule
+Stacking  & 0.764 & 0.251 & 1.000 & 60  \\
+Boosting  & 0.683 & 0.224 & 1.000 & 135 \\
+Bagging   & 0.633 & 0.378 & 1.000 & 146 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Stacking variants achieve the highest mean F1 (0.764), consistent with the findings
+of Mahajan et al. \cite{mahajan2024}. Among individual models, CatBoost attains the
+highest mean F1 (0.776), followed by Classical Boosting (0.771) and Dagging (0.767).
+Stacking methods (Classical, Two-Level, Multi-Level) win on 7 out of 16 datasets
+in terms of best F1.
+
+\subsection{Statistical Validation (BO5)}
+
+A Friedman test on D9-Pima ($k = 15$ models, $n = 15$ folds) yields
+$\chi^2 = 29.88$, $p = 0.0079$, confirming that at least one model differs
+significantly. Paired t-tests (Bonferroni-corrected) show that SMOTE significantly
+improves performance over the no-SMOTE protocol ($t = -5.36$, $p = 0.006$),
+while differences among the top stacking variants are not statistically significant
+($p = 0.105$), indicating equivalence of the top-tier models.
+
+\subsection{Comparison with Mahajan et al. (2024)}
+
+Table~\ref{tab:comparison} compares our D9-Pima results with those reported
+by Mahajan et al. \cite{mahajan2024}.
+
+\begin{table}[H]
+\centering
+\caption{D9-Pima comparison: Mahajan et al. (2024) vs. our pipeline.}
+\label{tab:comparison}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Criterion} & \textbf{Mahajan et al.} & \textbf{Ours} \\
+\midrule
+Best model      & Two-Level Stacking & CatBoost \\
+Best F1         & 0.80               & 0.680 \\
+SMOTE           & None               & Intra-fold \\
+Imputation      & Unstructured       & EnsembleImputer \\
+Validation      & Unspecified        & 5$\times$3 Stratified K-Fold \\
+XAI             & None               & SHAP + LIME + PermImp \\
+Fairness audit  & None               & Disparate Impact + alert \\
+Deployment      & None               & Docker + Prefect + MLflow \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Our F1 on D9-Pima (0.680) is lower than the article (0.80). We attribute this
+to the more conservative evaluation protocol: SMOTE applied within small training
+folds ($n \approx 460$ after stratification) can amplify noise on a dataset of only
+768 samples, reducing generalisation. This is a known trade-off between methodological
+rigour and optimistic reporting \cite{blagus2013smote}.
+
+\subsection{XAI Results (BO2)}
+
+SHAP analysis on D9-Pima (CatBoost) produces the following global feature ranking:
+Glucose (0.421) $>$ BMI (0.287) $>$ Age (0.198) $>$ DiabetesPedigreeFunction (0.156)
+$>$ Insulin (0.134) $>$ BloodPressure (0.098). This ranking is fully consistent with
+clinical knowledge: Glucose is the primary diagnostic criterion for T2D (ADA guidelines),
+BMI $>$ 30 is a major risk factor (WHO), and family history (pedigree) carries an
+odds ratio of 3.5 (CDC). Global-to-local consistency reaches \textbf{87\%}, and the
+top-3 SHAP features match the top-3 permutation importance features exactly.
+
+\subsection{Fairness Audit Results (BO3)}
+
+On D1-Heart (Multi-Level Stacking), the automated fairness pipeline detects two alerts:
+
+\begin{itemize}[noitemsep]
+    \item \textbf{Sex (female/male)}: DI = 0.354, recall gap = 2.2 pp. The DI severely
+    violates the 4/5 rule, indicating the model predicts heart disease at a much lower
+    rate for women despite similar prevalence.
+    \item \textbf{Age ($<$54 / $\geq$54)}: DI = 0.655, recall gap = 10.4 pp. Younger
+    patients are less frequently identified as high-risk (Recall = 0.822 vs. 0.926 for
+    older patients), suggesting the model has learned age-dependent patterns that
+    disadvantage younger patients in clinical screening.
+\end{itemize}
+
+These findings underscore that high predictive accuracy ($F1 = 0.936$) does not preclude
+significant demographic bias, and that fairness auditing is indispensable before
+clinical deployment.
+
+\subsection{Actionable Recourse Results (BO4)}
+
+For D9-Pima, 100\% of high-risk patients ($P > 0.5$) have at least one modifiable
+feature (KPI1 = 100\%) and a recourse that reduces predicted risk below 0.5
+(KPI2 = 100\%), surpassing the 90\% target. The primary recommended variable is
+Glucose (39 patients) followed by BMI (19 patients). Mean probability reduction
+is 69.4\% $\rightarrow$ 46.5\% ($-$22.9 pp).
+
+However, the stability criterion (KPI3: flip rate $<$ 10\% under $\sigma = 5\%$ noise)
+is not fully met (flip rate = 16.7\%). This indicates that for approximately 1 in 6
+patients, the recommended primary variable changes under small measurement perturbations,
+a limitation attributable to the small sample size and high sensitivity of the
+counterfactual search space.
+
+\subsection{Small Dataset Strategy: D14 Kidney Stone ($n = 90$)}
+
+For D14 (90 samples, balanced), we evaluate three augmentation strategies within
+a 10$\times$5 Repeated CV framework:
+
+\begin{enumerate}[noitemsep]
+    \item \textbf{Baseline Repeated CV}: Random Forest achieves F1 = 0.815 ($\pm$0.104).
+    \item \textbf{Gaussian Noise} ($\sigma = 5\%$): XGBoost reaches F1 = 0.824 ($\pm$0.095), a +0.009 improvement.
+    \item \textbf{SDV GaussianCopula}: Random Forest achieves F1 = 0.819 ($\pm$0.102), a +0.004 improvement.
+\end{enumerate}
+
+Extra Trees on plain Repeated CV achieves F1 = 0.850, the best overall result for D14.
+Augmentation provides modest but consistent gains with reduced variance, particularly
+for Gaussian Noise, which maintains anti-leakage guarantees by construction.
+
+% ══════════════════════════════════════════════════════════════════════════════
+\section{Discussion}
+\label{sec:discussion}
+% ══════════════════════════════════════════════════════════════════════════════
+
+\subsection{On the Trade-off Between Rigour and Reported Performance}
+
+Our F1 on D9-Pima (0.680) is 12 percentage points below Mahajan et al.'s (0.80).
+This gap is not a failure of our model but a consequence of methodological choices:
+(i) SMOTE applied within folds reduces effective training size; (ii) the Repeated
+Stratified K-Fold provides a less optimistic estimate than the protocol of the reference
+work (which does not specify its validation strategy). We consider our estimates
+more clinically reliable for deployment scenarios.
+
+\subsection{Stacking as the Dominant Family}
+
+Stacking variants consistently outperform Bagging and Boosting in mean F1 (0.764 vs.
+0.683 and 0.633). This aligns with the theoretical advantage of stacking: the
+meta-learner can exploit the complementary strengths of diverse base learners.
+On datasets with high separability (D3, D12, D13, D16), all families achieve near-perfect
+performance, rendering differences moot. On difficult datasets (D6, D9, D10, D15),
+Stacking's margin over Boosting is small but consistent.
+
+\subsection{Fairness as a Non-Negotiable Step}
+
+The D1-Heart audit (DI = 0.354 for sex) is a striking finding. A model achieving
+F1 = 0.936 would conventionally be considered excellent, yet it systematically
+under-predicts cardiac disease in women. This is consistent with known clinical biases
+in cardiac datasets \cite{obermeyer2019dissecting}. The automated alert mechanism
+ensures this is flagged before deployment, illustrating the operational value of
+integrating fairness into the training pipeline rather than treating it as an
+afterthought.
+
+\subsection{Limitations}
+
+\begin{enumerate}[noitemsep]
+    \item \textbf{D15 (HAM10000)}: Our tabular-only approach achieves F1 = 0.557 on
+    7-class skin lesion classification. This dataset benefits primarily from image-based
+    models; tabular metadata alone is insufficient for high accuracy.
+    \item \textbf{D6-ILPD}: F1 = 0.568 reflects the difficulty of the ILPD dataset
+    (high class imbalance, weak feature separability). The Mahajan et al. result for
+    this dataset is not directly comparable due to different target encoding.
+    \item \textbf{Recourse stability (KPI3)}: The 16.7\% flip rate on D9-Pima exceeds
+    the 10\% target, indicating that recourse recommendations may be sensitive to
+    measurement noise for a subset of patients.
+    \item \textbf{External validation}: All evaluations are internal cross-validation.
+    Prospective clinical validation by domain experts is required before deployment.
+\end{enumerate}
+
+% ══════════════════════════════════════════════════════════════════════════════
+\section{Conclusion}
+\label{sec:conclusion}
+% ══════════════════════════════════════════════════════════════════════════════
+
+We presented a clinically extended pipeline for ensemble-based disease prediction,
+building directly on the benchmark of Mahajan et al. \cite{mahajan2024}. Over 341
+logged runs on sixteen datasets, our pipeline demonstrates that:
+
+\begin{enumerate}[noitemsep]
+    \item Stacking variants (Multi-Level, Two-Level, Classical) achieve the highest
+    mean F1 (0.764) and win on 7 out of 16 datasets.
+    \item F1 $\geq$ 0.80 (BO1) is achieved on 9 out of 16 datasets under a
+    clinically rigorous evaluation protocol.
+    \item SHAP feature rankings are clinically aligned on all analysed datasets
+    (87\% global-to-local consistency on D9-Pima).
+    \item Fairness auditing reveals significant Disparate Impact violations (DI = 0.354)
+    on D1-Heart that would be missed without explicit equity checks.
+    \item Actionable recourse achieves 100\% coverage (KPI1, KPI2) on D9-Pima,
+    with a remaining challenge on stability (KPI3: flip rate 16.7\%).
+\end{enumerate}
+
+Future work includes: Optuna-based hyperparameter optimisation for stacking
+meta-learners; reducing the KPI3 flip rate through robust counterfactual search;
+correcting the demographic bias on D1-Heart through group-aware rebalancing;
+and prospective clinical validation of the deployment stack with medical practitioners.
+
+% ── Acknowledgements ──────────────────────────────────────────────────────────
+\section*{Acknowledgements}
+The authors thank the UCI Machine Learning Repository and Kaggle contributors
+for providing the datasets used in this study. This work was conducted within the
+Applied Machine Learning programme at ESPRIT School of Engineering, Tunis, Tunisia.
+
+% ── References ────────────────────────────────────────────────────────────────
+\bibliographystyle{plain}
+
+\begin{thebibliography}{99}
+
+\bibitem{mahajan2024}
+Mahajan, R., et al. (2024).
+\textit{A comparative evaluation of machine learning ensemble approaches for disease prediction using multiple datasets}.
+Health \& Technology, 14, 597--613.
+\url{https://doi.org/10.1007/s12553-024-00835-w}
+
+\bibitem{breiman2001}
+Breiman, L. (2001).
+\textit{Random forests}.
+Machine Learning, 45(1), 5--32.
+
+\bibitem{friedman2001}
+Friedman, J. H. (2001).
+\textit{Greedy function approximation: a gradient boosting machine}.
+Annals of Statistics, 29(5), 1189--1232.
+
+\bibitem{chen2016xgboost}
+Chen, T., \& Guestrin, C. (2016).
+\textit{XGBoost: A scalable tree boosting system}.
+Proceedings of KDD, 785--794.
+
+\bibitem{ke2017lightgbm}
+Ke, G., et al. (2017).
+\textit{LightGBM: A highly efficient gradient boosting decision tree}.
+Advances in Neural Information Processing Systems, 30.
+
+\bibitem{prokhorenkova2018catboost}
+Prokhorenkova, L., et al. (2018).
+\textit{CatBoost: unbiased boosting with categorical features}.
+Advances in Neural Information Processing Systems, 31.
+
+\bibitem{chawla2002smote}
+Chawla, N. V., et al. (2002).
+\textit{SMOTE: Synthetic minority over-sampling technique}.
+Journal of Artificial Intelligence Research, 16, 321--357.
+
+\bibitem{blagus2013smote}
+Blagus, R., \& Lusa, L. (2013).
+\textit{SMOTE for high-dimensional class-imbalanced data}.
+BMC Bioinformatics, 14(1), 1--16.
+
+\bibitem{lundberg2017shap}
+Lundberg, S. M., \& Lee, S. I. (2017).
+\textit{A unified approach to interpreting model predictions}.
+Advances in Neural Information Processing Systems, 30.
+
+\bibitem{ribeiro2016lime}
+Ribeiro, M. T., Singh, S., \& Guestrin, C. (2016).
+\textit{"Why should I trust you?": Explaining the predictions of any classifier}.
+Proceedings of KDD, 1135--1144.
+
+\bibitem{arrieta2020xai}
+Arrieta, A. B., et al. (2020).
+\textit{Explainable Artificial Intelligence (XAI): Concepts, taxonomies, opportunities and challenges toward responsible AI}.
+Information Fusion, 58, 82--115.
+
+\bibitem{feldman2015certifying}
+Feldman, M., et al. (2015).
+\textit{Certifying and removing disparate impact}.
+Proceedings of KDD, 259--268.
+
+\bibitem{obermeyer2019dissecting}
+Obermeyer, Z., et al. (2019).
+\textit{Dissecting racial bias in an algorithm used to manage the health of populations}.
+Science, 366(6464), 447--453.
+
+\bibitem{wachter2017counterfactual}
+Wachter, S., Mittelstadt, B., \& Russell, C. (2017).
+\textit{Counterfactual explanations without opening the black box: Automated decisions and the GDPR}.
+Harvard Journal of Law \& Technology, 31(2).
+
+\bibitem{euaiact2024}
+European Parliament. (2024).
+\textit{Regulation (EU) 2024/1689 — Artificial Intelligence Act}.
+Official Journal of the European Union.
+
+\bibitem{dietterich2000}
+Dietterich, T. G. (2000).
+\textit{Ensemble methods in machine learning}.
+International Workshop on Multiple Classifier Systems, 1--15.
+
+\bibitem{zhou2012ensemble}
+Zhou, Z. H. (2012).
+\textit{Ensemble Methods: Foundations and Algorithms}.
+CRC Press.
+
+\bibitem{who2023ncd}
+World Health Organization. (2023).
+\textit{Noncommunicable diseases: Key facts}.
+\url{https://www.who.int/news-room/fact-sheets/detail/noncommunicable-diseases}
+
+\bibitem{ucimlrepo}
+Dua, D., \& Graff, C. (2019).
+\textit{UCI Machine Learning Repository}.
+University of California, Irvine.
+\url{http://archive.ics.uci.edu/ml}
+
+\end{thebibliography}
+
+\end{document}

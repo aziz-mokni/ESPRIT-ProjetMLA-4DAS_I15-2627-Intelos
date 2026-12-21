@@ -79,10 +79,10 @@ REGISTRY = {
         article=dict(n=1025, n_features=13, pos=526, neg=499),
         note="VERIFY: Kaggle johnsmith88/heart-disease-dataset (heart.csv), 1025 rows; many duplicate rows expected"),
     "D7_covid_liver_cancer": dict(
-        source="csv", target="Result",
-        positive=lambda y: pd.to_numeric(y, errors="coerce") == 1,
+        source="csv", target="Cancer", encoding="latin-1",
+        positive=lambda y: _s(y) == "y",
         article=dict(n=450, n_features=25, pos=310, neg=140),
-        note="VERIFY: Kaggle fedesoriano 'COVID-19 effect on liver cancer prediction'; target column 'Result'"),
+        note="Kaggle fedesoriano 'COVID-19 effect on liver cancer prediction'; Cancer Y=310 (pos), N=140 (neg)"),
     "D9_diabetes_pima": dict(
         source="csv", target="Outcome",
         positive=lambda y: pd.to_numeric(y, errors="coerce") == 1,
@@ -167,7 +167,7 @@ def load_dataset(name: str):
             _fetch_uci(spec, cache)
         else:
             raise FileNotFoundError(f"Place the Kaggle CSV at {cache} (see README).")
-    df = pd.read_csv(cache, skipinitialspace=True)
+    df = pd.read_csv(cache, skipinitialspace=True, encoding=spec.get("encoding", "utf-8"))
     tname = "__target__" if spec["source"] == "uci" else _find_col(df.columns, spec["target"])
     if tname is None or tname not in df.columns:
         raise KeyError(f"Target column '{spec['target']}' not in {cache.name}: {list(df.columns)}")

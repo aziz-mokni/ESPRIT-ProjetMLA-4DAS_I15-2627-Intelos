@@ -1,0 +1,67 @@
+{
+ "cells": [
+  {
+   "cell_type": "markdown",
+   "id": "title-00",
+   "metadata": {},
+   "source": [
+    "# — Complete ML Pipeline + XAI for Disease Prediction\n",
+    "### TDSP-Aligned | Ensemble Imputation (KNN + ANN + RF + GB) | 15 Models | Statistical Tests | Global & Local XAI\n",
+    "\n",
+    "**Reference**: Mahajan et al. (2024), *Health & Technology* — \"A comparative evaluation of machine learning ensemble approaches for disease prediction\"\n",
+    "\n",
+    "---\n",
+    "## TDSP Structure\n",
+    "\n",
+    "| Phase | Objective | Sections |\n",
+    "|---|---|---|\n",
+    "| **Phase 1 — Business Understanding** | Define the problem, KPIs, stakeholders and ethics | §1 |\n",
+    "| **Phase 2 — Data Acquisition & Understanding** | Load 16 datasets, EDA, missing-value & outlier treatment | §2.0 – 2.7 |\n",
+    "| **Phase 3 — Modeling** | Preprocessing, 15 ensemble models, CV + SMOTE, XAI (3 pillars) | §3.1 – 3.11 |\n",
+    "| **Phase 4 — Deployment** | Prefect orchestration, Docker stack, MLflow tracking, interactive UI | §4.1 – 4.2 |\n",
+    "| **Phase 5 — Customer Acceptance** | Article comparison, KPI validation, limitations, conclusions | §5.1 – 5.5 |\n",
+    "\n",
+    "---\n",
+    "## Table of Contents\n",
+    "\n",
+    "- **[Phase 1]** [Business Understanding](#s1)\n",
+    "- **[Phase 2]** [Data Acquisition & Understanding](#s2)\n",
+    "  - [2.0 — Setup & Imports](#s20)  |  [2.1 — Dataset Registry](#s21)  |  [2.2 — Summary Table](#s22)\n",
+    "  - [2.3 — Class Distribution](#s23)  |  [2.4 — Missing Values](#s24)  |  [2.5 — Correlations](#s25)\n",
+    "  - [2.6 — Descriptive Statistics](#s26)  |  [2.7 — EnsembleImputer](#s27)\n",
+    "- **[Phase 3]** [Modeling](#s3)\n",
+    "  - [3.1 — Preprocessing & SMOTE](#s31)  |  [3.2 — Train / Val / Test Split (60/20/20)](#s32)\n",
+    "  - [3.3 — Model Definitions (15 variants)](#s33)  |  [3.4 — Evaluation Pipeline (CV + SMOTE)](#s34)\n",
+    "  - [3.5 — Cross-Dataset Generalisation](#s35)  |  [3.6 — Statistical Tests (Friedman + t-test)](#s36)\n",
+    "  - [3.7 — Global XAI (SHAP, PDP, Permutation, Gini)](#s37)\n",
+    "  - [3.8 — Local XAI (Waterfall, LIME, ICE)](#s38)\n",
+    "  - [3.9 — XAI Pillar 1: Fairness & Bias](#s39)\n",
+    "  - [3.10 — XAI Pillar 2: User Trust & Recourse](#s310)\n",
+    "  - [3.11 — XAI Pillar 3: Adversarial Robustness](#s311)\n",
+    "- **[Phase 4]** [Deployment](#s4)\n",
+    "  - [4.1 — Pipeline Architecture](#s41)  |  [4.2 — Interactive Prediction Interface](#s42)\n",
+    "- **[Phase 5]** [Customer Acceptance](#s5)\n",
+    "  - [5.1 — Comparison vs Article](#s51)  |  [5.2 — Disease Category Segmentation](#s52)\n",
+    "  - [5.3 — KPI Validation](#s53)  |  [5.4 — Limitations](#s54)  |  [5.5 — Conclusions](#s55)\n"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "phase1-header",
+   "metadata": {},
+   "source": [
+    "---\n",
+    "# PHASE 1 — Business Understanding <a id='s1'></a>\n",
+    "\n",
+    "> **TDSP Phase 1 objective**: Clearly define *why* this project exists before touching any data.\n",
+    "> This phase sets the scientific and ethical contract: what problem are we solving, how will we\n",
+    "> measure success, who are the stakeholders, and what constraints must we respect.\n",
+    "\n",
+    "---\n"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "s11-context",
+   "metadata": {},
+   "source": [
