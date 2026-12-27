@@ -174,6 +174,12 @@ def category_benchmark(
 
     try:
         leaderboard = inference.benchmark_models(category)
+    except inference.BenchmarkArtifactError as exc:
+        logger.error("Precomputed benchmark unavailable for category %s: %s", category, exc)
+        raise HTTPException(
+            status_code=503,
+            detail="The precomputed model ranking is unavailable or stale. Regenerate it before serving requests.",
+        ) from exc
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except FileNotFoundError as exc:
@@ -227,6 +233,16 @@ def create_prediction(
             selected_metrics = inference.recommended_model(request.category)
             model_name = selected_metrics["model"]
         result = inference.predict(request.category, request.values, model_name)
+    except inference.BenchmarkArtifactError as exc:
+        logger.error(
+            "Precomputed benchmark unavailable for category %s: %s",
+            request.category,
+            exc,
+        )
+        raise HTTPException(
+            status_code=503,
+            detail="The precomputed model ranking is unavailable or stale. Regenerate it before serving requests.",
+        ) from exc
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except RuntimeError as exc:

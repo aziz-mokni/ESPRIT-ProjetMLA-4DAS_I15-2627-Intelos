@@ -75,8 +75,18 @@ plain-language result; the doctor view presents a clinical interpretation and
 patient-information review. Neither clinical role sees model details, scores,
 or machine-learning metrics. The server selects a fixed recommendation for
 these roles internally. The ML-expert view compares all 15 notebook models,
-shows their validation metrics, and allows manual selection; its live benchmark
-may take several minutes and is cached for the server process.
+shows their validation metrics, and allows manual selection. Its leaderboard is
+precomputed and packaged with the application, so opening the page does not
+retrain the models. Regenerate the artifact after changing the application
+datasets, model definitions, or evaluation protocol:
+
+```powershell
+python -m ensemble_disease.precompute_benchmarks
+```
+
+Commit the updated `src/ensemble_disease/benchmark_results.json` with those
+changes. The API checks the artifact against the current data, model code,
+protocol, and dependency versions and returns an explicit error if it is stale.
 The JSON API uses bearer tokens returned by `POST /api/login` and offers
 `GET /api/categories` and `GET /api/categories/{category}/schema` for all roles.
 `GET /api/categories/{category}/benchmark` is restricted to ML experts; all

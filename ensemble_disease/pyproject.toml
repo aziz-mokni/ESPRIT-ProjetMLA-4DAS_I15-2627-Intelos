@@ -9,4 +9,4 @@ build-backend = "setuptools.build_meta"
 where = ["src"]
 
 [tool.setuptools.package-data]
-ensemble_disease = ["static/*", "static/**/*"]
+ensemble_disease = ["*.json", "static/*", "static/**/*"]

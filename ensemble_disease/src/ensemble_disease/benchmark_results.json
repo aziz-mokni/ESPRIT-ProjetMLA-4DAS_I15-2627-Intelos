@@ -1,0 +1,565 @@
+{
+  "benchmarks": {
+    "diabetes": {
+      "fingerprint": "b8747d39b1e70994ca59824d22150388051fb4f8d6f0c55a875f9793c167adfa",
+      "models": [
+        {
+          "cv_folds": 5,
+          "f1": 0.9547,
+          "f1_std": 0.0102,
+          "model": "Classical_Stacking",
+          "model_label": "Classical Stacking",
+          "roc_auc": 0.9771,
+          "roc_auc_std": 0.0178
+        },
+        {
+          "cv_folds": 5,
+          "f1": 0.9547,
+          "f1_std": 0.0102,
+          "model": "Two_Level_Stacking",
+          "model_label": "Two-Level Stacking",
+          "roc_auc": 0.9764,
+          "roc_auc_std": 0.0175
+        },
+        {
+          "cv_folds": 5,
+          "f1": 0.9541,
+          "f1_std": 0.0049,
+          "model": "Random_Forest",
+          "model_label": "Random Forest",
+          "roc_auc": 0.9738,
+          "roc_auc_std": 0.0171
+        },
+        {
+          "cv_folds": 5,
+          "f1": 0.9541,
+          "f1_std": 0.0049,
+          "model": "Random_Subspace",
+          "model_label": "Random Subspace",
+          "roc_auc": 0.9738,
+          "roc_auc_std": 0.0171
+        },
+        {
+          "cv_folds": 5,
+          "f1": 0.9485,
+          "f1_std": 0.016,
+          "model": "Multi_Level_Stacking",
+          "model_label": "Multi-Level Stacking",
+          "roc_auc": 0.9676,
+          "roc_auc_std": 0.0323
+        },
+        {
+          "cv_folds": 5,
+          "f1": 0.9483,
+          "f1_std": 0.0145,
+          "model": "Extra_Trees",
+          "model_label": "Extra Trees",
+          "roc_auc": 0.9794,
+          "roc_auc_std": 0.0145
+        },
+        {
+          "cv_folds": 5,
+          "f1": 0.9391,
+          "f1_std": 0.0213,
+          "model": "Classical_Bagging",
+          "model_label": "Classical Bagging",
+          "roc_auc": 0.9511,
+          "roc_auc_std": 0.0354
+        },
+        {
+          "cv_folds": 5,
+          "f1": 0.9386,
+          "f1_std": 0.0164,
+          "model": "CatBoost",
+          "model_label": "CatBoost",
+          "roc_auc": 0.9762,
+          "roc_auc_std": 0.014
+        },
+        {
+          "cv_folds": 5,
+          "f1": 0.9305,
+          "f1_std": 0.0117,
+          "model": "Classical_Boosting",
+          "model_label": "Classical Boosting",
+          "roc_auc": 0.9547,
+          "roc_auc_std": 0.023
+        },
+        {
+          "cv_folds": 5,
+          "f1": 0.9285,
+          "f1_std": 0.0143,
+          "model": "LightGBM",
+          "model_label": "LightGBM",
+          "roc_auc": 0.9504,
+          "roc_auc_std": 0.0286
+        },
+        {
+          "cv_folds": 5,
+          "f1": 0.9255,
+          "f1_std": 0.02,
+          "model": "XGBoost",
+          "model_label": "XGBoost",
+          "roc_auc": 0.9651,
+          "roc_auc_std": 0.0208
+        },
+        {
+          "cv_folds": 5,
+          "f1": 0.9159,
+          "f1_std": 0.029,
+          "model": "Decision_Tree",
+          "model_label": "Decision Tree",
+          "roc_auc": 0.8677,
+          "roc_auc_std": 0.0431
+        },
+        {
+          "cv_folds": 5,
+          "f1": 0.9081,
+          "f1_std": 0.0213,
+          "model": "LogitBoost",
+          "model_label": "LogitBoost",
+          "roc_auc": 0.9182,
+          "roc_auc_std": 0.0124
+        },
+        {
+          "cv_folds": 5,
+          "f1": 0.8992,
+          "f1_std": 0.0144,
+          "model": "Dagging",
+          "model_label": "Dagging",
+          "roc_auc": 0.955,
+          "roc_auc_std": 0.0115
+        },
+        {
+          "cv_folds": 5,
+          "f1": 0.8992,
+          "f1_std": 0.0153,
+          "model": "AdaBoost",
+          "model_label": "AdaBoost",
+          "roc_auc": 0.9428,
+          "roc_auc_std": 0.0192
+        }
+      ]
+    },
+    "heart": {
+      "fingerprint": "aaad1a040d049e886940e716cdbe3b3014427b14563003480f7e8973618ad556",
+      "models": [
+        {
+          "cv_folds": 5,
+          "f1": 0.8081,
+          "f1_std": 0.0698,
+          "model": "Two_Level_Stacking",
+          "model_label": "Two-Level Stacking",
+          "roc_auc": 0.9076,
+          "roc_auc_std": 0.0273
+        },
+        {
+          "cv_folds": 5,
+          "f1": 0.8043,
+          "f1_std": 0.0598,
+          "model": "CatBoost",
+          "model_label": "CatBoost",
+          "roc_auc": 0.903,
+          "roc_auc_std": 0.0269
+        },
+        {
+          "cv_folds": 5,
+          "f1": 0.8031,
+          "f1_std": 0.0658,
+          "model": "Classical_Stacking",
+          "model_label": "Classical Stacking",
+          "roc_auc": 0.905,
+          "roc_auc_std": 0.0252
+        },
+        {
+          "cv_folds": 5,
+          "f1": 0.7992,
+          "f1_std": 0.0373,
+          "model": "LogitBoost",
+          "model_label": "LogitBoost",
+          "roc_auc": 0.8751,
+          "roc_auc_std": 0.0356
+        },
+        {
+          "cv_folds": 5,
+          "f1": 0.7968,
+          "f1_std": 0.0603,
+          "model": "Dagging",
+          "model_label": "Dagging",
+          "roc_auc": 0.9093,
+          "roc_auc_std": 0.0276
+        },
+        {
+          "cv_folds": 5,
+          "f1": 0.7964,
+          "f1_std": 0.0238,
+          "model": "LightGBM",
+          "model_label": "LightGBM",
+          "roc_auc": 0.8936,
+          "roc_auc_std": 0.0162
+        },
+        {
+          "cv_folds": 5,
+          "f1": 0.7933,
+          "f1_std": 0.0661,
+          "model": "AdaBoost",
+          "model_label": "AdaBoost",
+          "roc_auc": 0.8922,
+          "roc_auc_std": 0.0348
+        },
+        {
+          "cv_folds": 5,
+          "f1": 0.7928,
+          "f1_std": 0.047,
+          "model": "Classical_Boosting",
+          "model_label": "Classical Boosting",
+          "roc_auc": 0.879,
+          "roc_auc_std": 0.0263
+        },
+        {
+          "cv_folds": 5,
+          "f1": 0.786,
+          "f1_std": 0.0428,
+          "model": "XGBoost",
+          "model_label": "XGBoost",
+          "roc_auc": 0.879,
+          "roc_auc_std": 0.0223
+        },
+        {
+          "cv_folds": 5,
+          "f1": 0.7831,
+          "f1_std": 0.0747,
+          "model": "Random_Forest",
+          "model_label": "Random Forest",
+          "roc_auc": 0.9045,
+          "roc_auc_std": 0.0265
+        },
+        {
+          "cv_folds": 5,
+          "f1": 0.7831,
+          "f1_std": 0.0747,
+          "model": "Random_Subspace",
+          "model_label": "Random Subspace",
+          "roc_auc": 0.9045,
+          "roc_auc_std": 0.0265
+        },
+        {
+          "cv_folds": 5,
+          "f1": 0.7796,
+          "f1_std": 0.0519,
+          "model": "Extra_Trees",
+          "model_label": "Extra Trees",
+          "roc_auc": 0.903,
+          "roc_auc_std": 0.0215
+        },
+        {
+          "cv_folds": 5,
+          "f1": 0.764,
+          "f1_std": 0.0509,
+          "model": "Classical_Bagging",
+          "model_label": "Classical Bagging",
+          "roc_auc": 0.8872,
+          "roc_auc_std": 0.0287
+        },
+        {
+          "cv_folds": 5,
+          "f1": 0.7627,
+          "f1_std": 0.0341,
+          "model": "Decision_Tree",
+          "model_label": "Decision Tree",
+          "roc_auc": 0.7808,
+          "roc_auc_std": 0.0335
+        },
+        {
+          "cv_folds": 5,
+          "f1": 0.7583,
+          "f1_std": 0.0335,
+          "model": "Multi_Level_Stacking",
+          "model_label": "Multi-Level Stacking",
+          "roc_auc": 0.8779,
+          "roc_auc_std": 0.0218
+        }
+      ]
+    },
+    "kidney": {
+      "fingerprint": "04211b2a752d334b5aecc9edac0977e7efe3c30a9df389ce209885a4952592dd",
+      "models": [
+        {
+          "cv_folds": 5,
+          "f1": 0.994,
+          "f1_std": 0.008,
+          "model": "Classical_Stacking",
+          "model_label": "Classical Stacking",
+          "roc_auc": 0.9999,
+          "roc_auc_std": 0.0003
+        },
+        {
+          "cv_folds": 5,
+          "f1": 0.994,
+          "f1_std": 0.008,
+          "model": "Two_Level_Stacking",
+          "model_label": "Two-Level Stacking",
+          "roc_auc": 0.9999,
+          "roc_auc_std": 0.0003
+        },
+        {
+          "cv_folds": 5,
+          "f1": 0.992,
+          "f1_std": 0.0076,
+          "model": "CatBoost",
+          "model_label": "CatBoost",
+          "roc_auc": 0.9996,
+          "roc_auc_std": 0.0005
+        },
+        {
+          "cv_folds": 5,
+          "f1": 0.9901,
+          "f1_std": 0.0089,
+          "model": "Random_Forest",
+          "model_label": "Random Forest",
+          "roc_auc": 0.9997,
+          "roc_auc_std": 0.0005
+        },
+        {
+          "cv_folds": 5,
+          "f1": 0.9901,
+          "f1_std": 0.0089,
+          "model": "Random_Subspace",
+          "model_label": "Random Subspace",
+          "roc_auc": 0.9997,
+          "roc_auc_std": 0.0005
+        },
+        {
+          "cv_folds": 5,
+          "f1": 0.9901,
+          "f1_std": 0.0089,
+          "model": "AdaBoost",
+          "model_label": "AdaBoost",
+          "roc_auc": 0.9995,
+          "roc_auc_std": 0.0007
+        },
+        {
+          "cv_folds": 5,
+          "f1": 0.9901,
+          "f1_std": 0.0062,
+          "model": "Classical_Boosting",
+          "model_label": "Classical Boosting",
+          "roc_auc": 0.9936,
+          "roc_auc_std": 0.0118
+        },
+        {
+          "cv_folds": 5,
+          "f1": 0.9901,
+          "f1_std": 0.0062,
+          "model": "Decision_Tree",
+          "model_label": "Decision Tree",
+          "roc_auc": 0.9833,
+          "roc_auc_std": 0.0105
+        },
+        {
+          "cv_folds": 5,
+          "f1": 0.99,
+          "f1_std": 0.009,
+          "model": "XGBoost",
+          "model_label": "XGBoost",
+          "roc_auc": 0.9973,
+          "roc_auc_std": 0.0037
+        },
+        {
+          "cv_folds": 5,
+          "f1": 0.9898,
+          "f1_std": 0.0129,
+          "model": "Extra_Trees",
+          "model_label": "Extra Trees",
+          "roc_auc": 0.9999,
+          "roc_auc_std": 0.0003
+        },
+        {
+          "cv_folds": 5,
+          "f1": 0.9881,
+          "f1_std": 0.0074,
+          "model": "LightGBM",
+          "model_label": "LightGBM",
+          "roc_auc": 0.9996,
+          "roc_auc_std": 0.0005
+        },
+        {
+          "cv_folds": 5,
+          "f1": 0.988,
+          "f1_std": 0.0075,
+          "model": "Multi_Level_Stacking",
+          "model_label": "Multi-Level Stacking",
+          "roc_auc": 0.9904,
+          "roc_auc_std": 0.008
+        },
+        {
+          "cv_folds": 5,
+          "f1": 0.9861,
+          "f1_std": 0.0101,
+          "model": "Classical_Bagging",
+          "model_label": "Classical Bagging",
+          "roc_auc": 0.9939,
+          "roc_auc_std": 0.0092
+        },
+        {
+          "cv_folds": 5,
+          "f1": 0.9679,
+          "f1_std": 0.0162,
+          "model": "Dagging",
+          "model_label": "Dagging",
+          "roc_auc": 0.9952,
+          "roc_auc_std": 0.007
+        },
+        {
+          "cv_folds": 5,
+          "f1": 0.9617,
+          "f1_std": 0.0227,
+          "model": "LogitBoost",
+          "model_label": "LogitBoost",
+          "roc_auc": 0.9943,
+          "roc_auc_std": 0.0042
+        }
+      ]
+    },
+    "liver": {
+      "fingerprint": "910fa5c5abceed0f6af2ecc5c43d812c5b0bf828ecfc3ac9070509069966adf8",
+      "models": [
+        {
+          "cv_folds": 5,
+          "f1": 0.8255,
+          "f1_std": 0.0143,
+          "model": "LogitBoost",
+          "model_label": "LogitBoost",
+          "roc_auc": 0.6846,
+          "roc_auc_std": 0.0206
+        },
+        {
+          "cv_folds": 5,
+          "f1": 0.8207,
+          "f1_std": 0.0228,
+          "model": "Two_Level_Stacking",
+          "model_label": "Two-Level Stacking",
+          "roc_auc": 0.7138,
+          "roc_auc_std": 0.0358
+        },
+        {
+          "cv_folds": 5,
+          "f1": 0.8184,
+          "f1_std": 0.0212,
+          "model": "CatBoost",
+          "model_label": "CatBoost",
+          "roc_auc": 0.7242,
+          "roc_auc_std": 0.0312
+        },
+        {
+          "cv_folds": 5,
+          "f1": 0.8155,
+          "f1_std": 0.0205,
+          "model": "Classical_Stacking",
+          "model_label": "Classical Stacking",
+          "roc_auc": 0.7119,
+          "roc_auc_std": 0.0386
+        },
+        {
+          "cv_folds": 5,
+          "f1": 0.8153,
+          "f1_std": 0.0098,
+          "model": "Dagging",
+          "model_label": "Dagging",
+          "roc_auc": 0.7141,
+          "roc_auc_std": 0.0208
+        },
+        {
+          "cv_folds": 5,
+          "f1": 0.8129,
+          "f1_std": 0.0296,
+          "model": "Extra_Trees",
+          "model_label": "Extra Trees",
+          "roc_auc": 0.7053,
+          "roc_auc_std": 0.0368
+        },
+        {
+          "cv_folds": 5,
+          "f1": 0.8059,
+          "f1_std": 0.0223,
+          "model": "Multi_Level_Stacking",
+          "model_label": "Multi-Level Stacking",
+          "roc_auc": 0.6756,
+          "roc_auc_std": 0.0228
+        },
+        {
+          "cv_folds": 5,
+          "f1": 0.7991,
+          "f1_std": 0.0189,
+          "model": "AdaBoost",
+          "model_label": "AdaBoost",
+          "roc_auc": 0.7075,
+          "roc_auc_std": 0.0293
+        },
+        {
+          "cv_folds": 5,
+          "f1": 0.7977,
+          "f1_std": 0.0234,
+          "model": "Classical_Boosting",
+          "model_label": "Classical Boosting",
+          "roc_auc": 0.7068,
+          "roc_auc_std": 0.0318
+        },
+        {
+          "cv_folds": 5,
+          "f1": 0.7917,
+          "f1_std": 0.0206,
+          "model": "LightGBM",
+          "model_label": "LightGBM",
+          "roc_auc": 0.6952,
+          "roc_auc_std": 0.0308
+        },
+        {
+          "cv_folds": 5,
+          "f1": 0.7915,
+          "f1_std": 0.0348,
+          "model": "Random_Forest",
+          "model_label": "Random Forest",
+          "roc_auc": 0.7068,
+          "roc_auc_std": 0.0422
+        },
+        {
+          "cv_folds": 5,
+          "f1": 0.7915,
+          "f1_std": 0.0348,
+          "model": "Random_Subspace",
+          "model_label": "Random Subspace",
+          "roc_auc": 0.7068,
+          "roc_auc_std": 0.0422
+        },
+        {
+          "cv_folds": 5,
+          "f1": 0.791,
+          "f1_std": 0.0368,
+          "model": "Classical_Bagging",
+          "model_label": "Classical Bagging",
+          "roc_auc": 0.6903,
+          "roc_auc_std": 0.0362
+        },
+        {
+          "cv_folds": 5,
+          "f1": 0.7858,
+          "f1_std": 0.0424,
+          "model": "XGBoost",
+          "model_label": "XGBoost",
+          "roc_auc": 0.6894,
+          "roc_auc_std": 0.0517
+        },
+        {
+          "cv_folds": 5,
+          "f1": 0.7567,
+          "f1_std": 0.0275,
+          "model": "Decision_Tree",
+          "model_label": "Decision Tree",
+          "roc_auc": 0.5659,
+          "roc_auc_std": 0.0341
+        }
+      ]
+    }
+  },
+  "schema_version": 1
+}
