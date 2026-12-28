@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from functools import lru_cache
+import json
 import math
 from threading import Lock
 from typing import Any
@@ -9,6 +10,7 @@ from typing import Any
 import pandas as pd
 from sklearn.pipeline import Pipeline
 
+from .benchmark_store import ARTIFACT_PATH, BenchmarkArtifactError, fingerprint, load, write
 from .data import load_dataset
 from .eda import make_preprocessor, split_columns
 from .models import get_models
@@ -253,9 +255,25 @@ def _model_benchmark(category: str, n_jobs: int) -> tuple[dict[str, Any], ...]:
 
 
 def benchmark_models(category: str, n_jobs: int = 1) -> list[dict[str, Any]]:
-    """Rank the 15 models by clean 5-fold F1, using ROC-AUC to break ties."""
+    """Return the saved ranking; recompute it only when it is missing or stale."""
     with _benchmark_lock:
-        return [dict(item) for item in _model_benchmark(category, n_jobs)]
+        spec = _category(category)
+        X, y = _dataset(category)
+        names = list(get_models())
+        key = fingerprint(category, spec["dataset"], X, y, names, CV_FOLDS, n_jobs)
+        try:
+            return load(category, key, names)
+        except BenchmarkArtifactError:
+            pass  # missing or stale: recompute below
+
+        models = [dict(item) for item in _model_benchmark(category, n_jobs)]
+        try:
+            saved = json.loads(ARTIFACT_PATH.read_text(encoding="utf-8"))["benchmarks"]
+        except (OSError, ValueError, KeyError):
+            saved = {}
+        saved[category] = {"fingerprint": key, "models": models}
+        write(saved)
+        return models
 
 
 def clear_model_cache() -> None:

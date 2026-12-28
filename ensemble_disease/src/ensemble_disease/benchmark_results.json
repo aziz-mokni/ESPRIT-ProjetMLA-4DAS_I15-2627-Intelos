@@ -1,7 +1,7 @@
 {
   "benchmarks": {
     "diabetes": {
-      "fingerprint": "b8747d39b1e70994ca59824d22150388051fb4f8d6f0c55a875f9793c167adfa",
+      "fingerprint": "eaa2e7d14f3e1d21ddaf44bd64dff0271e65dfccd780ef1c2d82192d61b81f60",
       "models": [
         {
           "cv_folds": 5,
@@ -32,15 +32,6 @@
         },
         {
           "cv_folds": 5,
-          "f1": 0.9541,
-          "f1_std": 0.0049,
-          "model": "Random_Subspace",
-          "model_label": "Random Subspace",
-          "roc_auc": 0.9738,
-          "roc_auc_std": 0.0171
-        },
-        {
-          "cv_folds": 5,
           "f1": 0.9485,
           "f1_std": 0.016,
           "model": "Multi_Level_Stacking",
@@ -56,6 +47,15 @@
           "model_label": "Extra Trees",
           "roc_auc": 0.9794,
           "roc_auc_std": 0.0145
+        },
+        {
+          "cv_folds": 5,
+          "f1": 0.9418,
+          "f1_std": 0.0183,
+          "model": "Random_Subspace",
+          "model_label": "Random Subspace",
+          "roc_auc": 0.9753,
+          "roc_auc_std": 0.0124
         },
         {
           "cv_folds": 5,
@@ -141,7 +141,7 @@
       ]
     },
     "heart": {
-      "fingerprint": "aaad1a040d049e886940e716cdbe3b3014427b14563003480f7e8973618ad556",
+      "fingerprint": "9f69257b9994306ed8355313ac94219fc9475fd1a4cb7b962dbb6352159683ac",
       "models": [
         {
           "cv_folds": 5,
@@ -235,12 +235,12 @@
         },
         {
           "cv_folds": 5,
-          "f1": 0.7831,
-          "f1_std": 0.0747,
+          "f1": 0.782,
+          "f1_std": 0.0346,
           "model": "Random_Subspace",
           "model_label": "Random Subspace",
-          "roc_auc": 0.9045,
-          "roc_auc_std": 0.0265
+          "roc_auc": 0.887,
+          "roc_auc_std": 0.026
         },
         {
           "cv_folds": 5,
@@ -281,7 +281,7 @@
       ]
     },
     "kidney": {
-      "fingerprint": "04211b2a752d334b5aecc9edac0977e7efe3c30a9df389ce209885a4952592dd",
+      "fingerprint": "4d1e2481c9d0f807c6ef9c0976a46355edb5b41c80f277a182926cfe00d5cabc",
       "models": [
         {
           "cv_folds": 5,
@@ -303,6 +303,15 @@
         },
         {
           "cv_folds": 5,
+          "f1": 0.9921,
+          "f1_std": 0.0097,
+          "model": "Random_Subspace",
+          "model_label": "Random Subspace",
+          "roc_auc": 0.9997,
+          "roc_auc_std": 0.0003
+        },
+        {
+          "cv_folds": 5,
           "f1": 0.992,
           "f1_std": 0.0076,
           "model": "CatBoost",
@@ -316,15 +325,6 @@
           "f1_std": 0.0089,
           "model": "Random_Forest",
           "model_label": "Random Forest",
-          "roc_auc": 0.9997,
-          "roc_auc_std": 0.0005
-        },
-        {
-          "cv_folds": 5,
-          "f1": 0.9901,
-          "f1_std": 0.0089,
-          "model": "Random_Subspace",
-          "model_label": "Random Subspace",
           "roc_auc": 0.9997,
           "roc_auc_std": 0.0005
         },
@@ -421,7 +421,7 @@
       ]
     },
     "liver": {
-      "fingerprint": "910fa5c5abceed0f6af2ecc5c43d812c5b0bf828ecfc3ac9070509069966adf8",
+      "fingerprint": "e8e1741e2eae9a6dcdfff7368f95637df7e7b94abadf442c161ba55c15d3a57c",
       "models": [
         {
           "cv_folds": 5,
@@ -488,6 +488,15 @@
         },
         {
           "cv_folds": 5,
+          "f1": 0.801,
+          "f1_std": 0.0206,
+          "model": "Random_Subspace",
+          "model_label": "Random Subspace",
+          "roc_auc": 0.673,
+          "roc_auc_std": 0.0454
+        },
+        {
+          "cv_folds": 5,
           "f1": 0.7991,
           "f1_std": 0.0189,
           "model": "AdaBoost",
@@ -519,15 +528,6 @@
           "f1_std": 0.0348,
           "model": "Random_Forest",
           "model_label": "Random Forest",
-          "roc_auc": 0.7068,
-          "roc_auc_std": 0.0422
-        },
-        {
-          "cv_folds": 5,
-          "f1": 0.7915,
-          "f1_std": 0.0348,
-          "model": "Random_Subspace",
-          "model_label": "Random Subspace",
           "roc_auc": 0.7068,
           "roc_auc_std": 0.0422
         },
