@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 import math
+from threading import Lock
 from typing import Any
 
 import pandas as pd
@@ -10,9 +11,6 @@ from sklearn.pipeline import Pipeline
 
 from .data import load_dataset
 from .eda import make_preprocessor, split_columns
-from .benchmark_store import BenchmarkArtifactError
-from .benchmark_store import fingerprint as benchmark_fingerprint
-from .benchmark_store import load as load_benchmark
 from .models import get_models
 from .protocol import evaluate
 
@@ -63,6 +61,7 @@ MODEL_OPTIONS = {
     "Classical_Stacking": "Classical Stacking",
     "Two_Level_Stacking": "Two-Level Stacking",
     "Multi_Level_Stacking": "Multi-Level Stacking",
+    "Soft_Vote": "Vote souple (RF+XGB+LGBM+LogReg)",
 }
 
 FIXED_RECOMMENDATIONS: dict[str, dict[str, Any]] = {
@@ -105,6 +104,7 @@ FIXED_RECOMMENDATIONS: dict[str, dict[str, Any]] = {
 }
 
 CV_FOLDS = 5
+_benchmark_lock = Lock()
 
 
 def _category(category: str) -> dict[str, str]:
@@ -208,7 +208,7 @@ def _trained_pipeline(category: str, model_name: str) -> tuple[Pipeline, int]:
     if model_name not in MODEL_OPTIONS:
         raise ValueError("Unsupported model.")
     X, y = _dataset(category)
-    estimator = get_models()[model_name]
+    estimator = get_models(with_soft_vote=True)[model_name]
     pipeline = Pipeline([
         ("prep", make_preprocessor(X, ensemble=False)),
         ("model", estimator),
@@ -217,7 +217,8 @@ def _trained_pipeline(category: str, model_name: str) -> tuple[Pipeline, int]:
     return pipeline, len(X)
 
 
-def _model_benchmark(category: str, n_jobs: int = 1) -> tuple[dict[str, Any], ...]:
+@lru_cache(maxsize=len(CATEGORIES) * 2)
+def _model_benchmark(category: str, n_jobs: int) -> tuple[dict[str, Any], ...]:
     _category(category)
     X, y = _dataset(category)
     leaderboard = []
@@ -252,20 +253,17 @@ def _model_benchmark(category: str, n_jobs: int = 1) -> tuple[dict[str, Any], ..
 
 
 def benchmark_models(category: str, n_jobs: int = 1) -> list[dict[str, Any]]:
-    """Load the precomputed 15-model ranking, checking it matches current inputs."""
-    spec = _category(category)
-    X, y = _dataset(category)
-    model_names = list(get_models())
-    signature = benchmark_fingerprint(
-        category, spec["dataset"], X, y, model_names, CV_FOLDS, n_jobs
-    )
-    return load_benchmark(category, signature, model_names)
+    """Rank the 15 models by clean 5-fold F1, using ROC-AUC to break ties."""
+    with _benchmark_lock:
+        return [dict(item) for item in _model_benchmark(category, n_jobs)]
 
 
 def clear_model_cache() -> None:
-    """Clear fitted models and cached datasets."""
-    _trained_pipeline.cache_clear()
-    _dataset.cache_clear()
+    """Clear fitted models, benchmark results, and cached datasets."""
+    with _benchmark_lock:
+        _trained_pipeline.cache_clear()
+        _model_benchmark.cache_clear()
+        _dataset.cache_clear()
 
 
 def predict(category: str, values: dict[str, Any], model_name: str = "Random_Forest") -> dict[str, Any]:

@@ -63,7 +63,7 @@ def test_expert_receives_full_model_list_and_other_roles_do_not(client, monkeypa
     expert_schema = client.get("/api/categories/liver/schema", headers=expert).json()
     doctor_schema = client.get("/api/categories/liver/schema", headers=doctor).json()
     clinician_schema = client.get("/api/categories/liver/schema", headers=clinician).json()
-    assert len(expert_schema["model_options"]) == 15
+    assert len(expert_schema["model_options"]) == 16  # 15 + Soft_Vote
     assert "model_options" not in doctor_schema
     assert "model_options" not in clinician_schema
 

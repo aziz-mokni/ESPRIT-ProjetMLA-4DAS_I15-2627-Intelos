@@ -1,5 +1,9 @@
 import pandas as pd
 import pytest
+from concurrent.futures import ThreadPoolExecutor
+from functools import lru_cache
+from threading import Lock
+import time
 
 from ensemble_disease import inference
 
@@ -51,40 +55,30 @@ def test_benchmark_ranks_all_models_by_f1_then_auc(sample_dataset, monkeypatch):
         return pd.DataFrame({"f1": [f1], "roc_auc": [auc]})
 
     monkeypatch.setattr(inference, "evaluate", fake_evaluate)
-    leaderboard = inference._model_benchmark("liver")
+    leaderboard = inference.benchmark_models("liver")
 
     assert len(leaderboard) == 15
     assert leaderboard[0]["model"] == "Decision_Tree"
     assert leaderboard[0]["roc_auc"] == 0.91
 
 
-def test_benchmark_models_loads_persisted_result_without_evaluation(sample_dataset, monkeypatch):
-    expected = [{"model": model, "f1": 0.5} for model in inference.MODEL_OPTIONS]
-    monkeypatch.setattr(
-        inference,
-        "get_models",
-        lambda: {model: object() for model in inference.MODEL_OPTIONS},
-    )
-    monkeypatch.setattr(inference, "benchmark_fingerprint", lambda *args: "current")
-    monkeypatch.setattr(inference, "load_benchmark", lambda *args: expected)
-    monkeypatch.setattr(
-        inference,
-        "_model_benchmark",
-        lambda *args, **kwargs: pytest.fail("benchmark should not be recalculated"),
-    )
+def test_concurrent_benchmark_requests_share_one_calculation(sample_dataset, monkeypatch):
+    calls = []
+    calls_lock = Lock()
 
-    assert inference.benchmark_models("liver") == expected
+    @lru_cache(maxsize=1)
+    def fake_benchmark(category, n_jobs):
+        with calls_lock:
+            calls.append(category)
+        time.sleep(0.02)
+        return ({"model": "Decision_Tree"},)
 
+    monkeypatch.setattr(inference, "_model_benchmark", fake_benchmark)
+    with ThreadPoolExecutor(max_workers=4) as executor:
+        results = list(executor.map(inference.benchmark_models, ["liver"] * 4))
 
-def test_stale_benchmark_artifact_is_reported(sample_dataset, monkeypatch):
-    monkeypatch.setattr(inference, "benchmark_fingerprint", lambda *args: "current")
-
-    def stale_artifact(*args):
-        raise inference.BenchmarkArtifactError("stale benchmark")
-
-    monkeypatch.setattr(inference, "load_benchmark", stale_artifact)
-    with pytest.raises(inference.BenchmarkArtifactError, match="stale benchmark"):
-        inference.benchmark_models("liver")
+    assert calls == ["liver"]
+    assert all(result == [{"model": "Decision_Tree"}] for result in results)
 
 
 @pytest.mark.parametrize("values", [

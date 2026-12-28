@@ -16,8 +16,8 @@ from sklearn.tree import DecisionTreeClassifier
 from xgboost import XGBClassifier
 
 
-def get_models(seed: int = 42) -> dict:
-    """Return the 15 unfitted estimators defined in the notebook."""
+def get_models(seed: int = 42, with_soft_vote: bool = False) -> dict:
+    """Return the 15 unfitted estimators defined in the notebook (+ Soft_Vote if requested)."""
     models = {
         "Classical_Bagging": BaggingClassifier(n_estimators=100, random_state=seed),
         "Decision_Tree": DecisionTreeClassifier(random_state=seed),
@@ -28,9 +28,13 @@ def get_models(seed: int = 42) -> dict:
             n_estimators=10,
             random_state=seed,
         ),
-        "Random_Subspace": RandomForestClassifier(
+        # v8.2 : le vrai Random Subspace = bagging d'arbres SANS bootstrap, chaque arbre voit 50 % des variables.
+        # (l'ancienne définition était un RandomForest max_features="sqrt", identique à Random_Forest)
+        "Random_Subspace": BaggingClassifier(
+            estimator=DecisionTreeClassifier(random_state=seed),
             n_estimators=100,
-            max_features="sqrt",
+            bootstrap=False,
+            max_features=0.5,
             random_state=seed,
         ),
         "Classical_Boosting": GradientBoostingClassifier(n_estimators=100, random_state=seed),
@@ -72,4 +76,7 @@ def get_models(seed: int = 42) -> dict:
         final_estimator=GradientBoostingClassifier(n_estimators=50, random_state=seed),
         cv=5,
     )
+    if with_soft_vote:
+        from .improved import soft_vote  # lazy import : évite les imports circulaires
+        models["Soft_Vote"] = soft_vote(seed)
     return models

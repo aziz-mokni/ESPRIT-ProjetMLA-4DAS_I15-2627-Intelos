@@ -80,6 +80,7 @@ REGISTRY = {
         note="VERIFY: Kaggle johnsmith88/heart-disease-dataset (heart.csv), 1025 rows; many duplicate rows expected"),
     "D7_covid_liver_cancer": dict(
         source="csv", target="Cancer", encoding="latin-1",
+        drop_cols=["HCC_TNM_Stage", "HCC_BCLC_Stage", "ICC_TNM_Stage"],  # NaN structurel = la cible (fuite)
         positive=lambda y: _s(y) == "y",
         article=dict(n=450, n_features=25, pos=310, neg=140),
         note="Kaggle fedesoriano 'COVID-19 effect on liver cancer prediction'; Cancer Y=310 (pos), N=140 (neg)"),
@@ -94,7 +95,7 @@ REGISTRY = {
         article=dict(n=400, n_features=13, pos=250, neg=150),
         note="VERIFY: Kaggle abhia1999/chronic-kidney-disease; Class 1 expected = ckd (250 rows)"),
     "D14_kidney_stone": dict(
-        source="csv", target="target",
+        source="csv", target="target", drop_cols=["Unnamed: 0"],  # index de ligne, prédit la cible seul
         positive=lambda y: pd.to_numeric(y, errors="coerce") == 1,
         article=dict(n=90, n_features=7, pos=45, neg=45),
         note="VERIFY: Kaggle harshghadiya/kidneystone (urine analysis); very small"),
@@ -103,6 +104,23 @@ REGISTRY = {
         article=dict(n=10015, n_features=6),
         note="Kaggle kmader/skin-cancer-mnist-ham10000, HAM10000_metadata.csv; 7 classes (dx); identifier columns dropped"),
 }
+
+
+# Zéros physiologiquement impossibles = valeurs manquantes cachées (à convertir en NaN).
+# Les autres zéros (ca, cp, oldpeak, al, su, symptômes...) sont de vraies valeurs : NE PAS les toucher.
+ZERO_AS_MISSING = {
+    "D9_diabetes_pima": ["Glucose", "BloodPressure", "SkinThickness", "Insulin", "BMI"],
+    "D1_heart_comprehensive": ["cholesterol", "resting bp s"],
+    "D16_dermatology": ["age"],
+}
+
+
+# Colonnes qui encodent la cible (fuite) : retirées dès le chargement dans REGISTRY (drop_cols).
+LEAK_COLS = {"D7_covid_liver_cancer": ["HCC_TNM_Stage", "HCC_BCLC_Stage", "ICC_TNM_Stage"], "D14_kidney_stone": ["Unnamed: 0"]}
+
+
+def zero_missing_cols(name: str) -> list:
+    return list(ZERO_AS_MISSING.get(name, []))
 
 
 def clean_frame(df: pd.DataFrame) -> pd.DataFrame:
